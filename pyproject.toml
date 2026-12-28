@@ -1,0 +1,28 @@
+[project]
+name = "metaphor-langgraph"
+version = "0.1.0"
+description = "LangGraph-based MIPVU metaphor identification pipeline for Chinese-English financial corpora"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Shengze Zhao" }]
+requires-python = ">=3.10"
+dependencies = [
+    "langgraph>=0.4",
+    "langgraph-checkpoint-sqlite>=2.0.0",
+    "langchain-openai>=0.3",
+    "langchain-core>=0.3",
+    "python-dotenv>=1.0",
+    "jieba>=0.42",
+    "openpyxl>=3.1",
+    "pandas>=2.0",
+]
+
+[project.scripts]
+metaphor-lg = "metaphor_langgraph.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/metaphor_langgraph"]

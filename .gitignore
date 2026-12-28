@@ -1,0 +1,18 @@
+# Secrets & environment
+.env
+
+# Run artifacts (annotations, Excel, reports, checkpoints)
+output/
+corpus/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/

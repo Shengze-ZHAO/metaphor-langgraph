@@ -1,0 +1,47 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","fontSize":"14px","textColor":"#1F2937","primaryTextColor":"#1F2937","lineColor":"#64748B","edgeLabelBackground":"#FFFFFF"},"flowchart":{"curve":"linear","nodeSpacing":40,"rankSpacing":52}}}%%
+flowchart TD
+    S(("START")) --> LC["1 · load_corpus<br/>read corpus + full MIPVU protocol<br/>(TXT / Excel via METAPHOR_CORPUS_DIR)"]
+    LC --> PS["2 · parse_split<br/>tokenize (jieba / regex) · pre-screen candidates<br/>split into batches"]
+    PS --> DF["3 · enrich<br/>USAS domain frequencies · sense lexicon<br/>LL keyness → session.json"]
+    DF --> DP{"dispatch · deterministic supervisor<br/>pick next wave of pending<br/>(role, batch) tasks"}
+    DP ==>|"Send API · batch-parallel fan-out"| AN["4 · annotate<br/>main annotator (single-rater mode)<br/>contract QA · retry ≤ 2"]
+    DP ==>|"Send · judges × batches"| J1["judge1 · cognitive linguistics<br/>conceptual mapping · conventionalized dead metaphors"]
+    DP ==>|"Send · judges × batches"| J2["judge2 · corpus linguistics<br/>USAS tagging · basicness criteria"]
+    DP ==>|"Send · judges × batches"| J3["judge3 · translation studies<br/>zh-en rendering gaps → note"]
+    AN -.->|"SqliteSaver checkpointer<br/>resumable"| CK[("annotations_raw.jsonl")]
+    J1 -.-> CK
+    J2 -.-> CK
+    J3 -.-> CK
+    AN --> VA{"contract QA · validate<br/>JSON extraction · field repair · label normalization"}
+    VA -->|"retry ≤ 2"| AN
+    VA -->|"pass"| CO["collect · wave barrier"]
+    J1 --> CO
+    J2 --> CO
+    J3 --> CO
+    CO -->|"tasks remain → next wave (rate control)"| DP
+    CO -->|"all done"| CG{"samples = 3 ?"}
+    CG ==>|"yes · majority vote"| AD["6 · adjudicate<br/>3/3 adopt · 2/3 lower confidence<br/>3-way differ → WIDLII + review<br/>Gwet AC1 / Fleiss κ / Cohen κ"]
+    CG -->|"no · aggregate"| AD
+    AD --> ST["7 · statistics<br/>summary.json + 6-sheet Excel<br/>numbers only from scripts"]
+    ST --> HR{"8 · items pending<br/>human adjudication?"}
+    HR -->|"yes · interrupt()"| HV["human_review<br/>decisions.json → resume<br/>summary & Excel recomputed"]
+    HR -->|"no"| RP["9 · report<br/>LLM writes analysis report<br/>quoting summary.json only"]
+    HV --> RP
+    RP --> E(("END"))
+
+    classDef terminal fill:#EDE9FE,stroke:#8B5CF6,stroke-width:2px,color:#1F2937
+    classDef parse fill:#CFFAFE,stroke:#0891B2,stroke-width:1px,color:#1F2937
+    classDef llm fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1F2937
+    classDef judge fill:#DCFCE7,stroke:#16A34A,stroke-width:1px,color:#1F2937
+    classDef stats fill:#CCFBF1,stroke:#0D9488,stroke-width:1px,color:#1F2937
+    classDef gate fill:#FEF9C3,stroke:#CA8A04,stroke-width:1px,color:#1F2937
+    classDef data fill:#F1F5F9,stroke:#64748B,stroke-width:1px,color:#1F2937
+    classDef human fill:#FCE7F3,stroke:#DB2777,stroke-width:1px,color:#1F2937
+    class S,E terminal
+    class LC,PS,DF parse
+    class AN llm
+    class J1,J2,J3 judge
+    class AD,ST,RP stats
+    class DP,VA,CG,HR gate
+    class CK,CO data
+    class HV human

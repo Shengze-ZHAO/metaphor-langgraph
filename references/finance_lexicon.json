@@ -1,0 +1,1343 @@
+{
+ "meta": {
+  "generated": "2026-12-07T10:12:49",
+  "n_input_annotations": 58,
+  "n_entries": 58,
+  "n_confirmed": 58,
+  "min_freq": 1,
+  "sources": [
+   "annotations_wn.json"
+  ],
+  "note": "领域义项库（由 build_domain_lexicon.py --merge 沉淀）。domain_lexicon.lookup_domain 会优先命中本库 freq≥min_freq 的条目，为预筛提供领域锚定；标注判定仍以 Agent MIPVU 判断为准。"
+ },
+ "entries": [
+  {
+   "lang": "en",
+   "word": "door",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "U",
+   "context_domain": "A",
+   "basic_meaning": "板状可开合的建筑部件",
+   "contextual_meanings": [
+    "对外开放政策"
+   ],
+   "conceptual_metaphors": [
+    "BUILDING → OPENNESS"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "driven",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "M",
+   "context_domain": "A",
+   "basic_meaning": "驾驶/驱动车辆",
+   "contextual_meanings": [
+    "强力推进（改革）"
+   ],
+   "conceptual_metaphors": [
+    "DRIVING → CAUSATION"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "instrumental",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "Y",
+   "context_domain": "A",
+   "basic_meaning": "作为器具/工具的",
+   "contextual_meanings": [
+    "起关键作用的"
+   ],
+   "conceptual_metaphors": [
+    "TOOL → IMPORTANCE"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "关上门",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "U",
+   "context_domain": "A",
+   "basic_meaning": "使门闩闭合",
+   "contextual_meanings": [
+    "实行封闭政策"
+   ],
+   "conceptual_metaphors": [
+    "BUILDING → OPENNESS"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "甜头",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "F",
+   "context_domain": "I",
+   "basic_meaning": "甜的味道",
+   "contextual_meanings": [
+    "得到的好处"
+   ],
+   "conceptual_metaphors": [
+    "TASTE → BENEFIT"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "融入",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "V",
+   "context_domain": "A",
+   "basic_meaning": "融解汇入（水流）",
+   "contextual_meanings": [
+    "深度结合进入"
+   ],
+   "conceptual_metaphors": [
+    "LIQUID → INTEGRATION"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "paid off",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "I",
+   "context_domain": "A",
+   "basic_meaning": "偿清（债务）",
+   "contextual_meanings": [
+    "取得成效"
+   ],
+   "conceptual_metaphors": [
+    "DEBT → SUCCESS"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "pivotal",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "Y",
+   "context_domain": "A",
+   "basic_meaning": "枢纽/支点的（绕轴转动的中心）",
+   "contextual_meanings": [
+    "至关重要的"
+   ],
+   "conceptual_metaphors": [
+    "PIVOT → IMPORTANCE"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "streamline",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "Y",
+   "context_domain": "S",
+   "basic_meaning": "流线型（减小阻力）",
+   "contextual_meanings": [
+    "使精简高效"
+   ],
+   "conceptual_metaphors": [
+    "AERODYNAMICS → EFFICIENCY"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "unleashing",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "K",
+   "context_domain": "A",
+   "basic_meaning": "解开链子放（狗）",
+   "contextual_meanings": [
+    "充分释放（生产力）"
+   ],
+   "conceptual_metaphors": [
+    "LEASH → RELEASE"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "利器",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "Y",
+   "context_domain": "A",
+   "basic_meaning": "锋利的兵器",
+   "contextual_meanings": [
+    "有效手段"
+   ],
+   "conceptual_metaphors": [
+    "WEAPON → EFFECTIVE MEANS"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "活力",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "L",
+   "context_domain": "A",
+   "basic_meaning": "生命力",
+   "contextual_meanings": [
+    "发展的动能"
+   ],
+   "conceptual_metaphors": [
+    "LIFE → DYNAMISM"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "牛鼻子",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "B",
+   "context_domain": "A",
+   "basic_meaning": "牛的鼻子（牵牛引全局之处）",
+   "contextual_meanings": [
+    "关键环节"
+   ],
+   "conceptual_metaphors": [
+    "ANIMAL BODY → KEY FACTOR"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "理顺",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "M",
+   "context_domain": "A",
+   "basic_meaning": "整理使线条顺畅",
+   "contextual_meanings": [
+    "协调好（政市关系）"
+   ],
+   "conceptual_metaphors": [
+    "ARRANGING → HARMONIZING"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "cheese",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "F",
+   "context_domain": "I",
+   "basic_meaning": "奶酪",
+   "contextual_meanings": [
+    "政府自身利益"
+   ],
+   "conceptual_metaphors": [
+    "FOOD → INTEREST"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "cut",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "F",
+   "context_domain": "N",
+   "basic_meaning": "用刃分割",
+   "contextual_meanings": [
+    "缩短（时间）"
+   ],
+   "conceptual_metaphors": [
+    "CUTTING → REDUCTION"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "伤筋动骨",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "B",
+   "context_domain": "A",
+   "basic_meaning": "筋骨受伤",
+   "contextual_meanings": [
+    "触及根本的（改革）"
+   ],
+   "conceptual_metaphors": [
+    "BODY INJURY → STRUCTURAL CHANGE"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "奶酪",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "F",
+   "context_domain": "I",
+   "basic_meaning": "奶酪（食物）",
+   "contextual_meanings": [
+    "既得利益"
+   ],
+   "conceptual_metaphors": [
+    "FOOD → VESTED INTEREST"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "硬功夫",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "K",
+   "context_domain": "A",
+   "basic_meaning": "扎实的武艺/真本领",
+   "contextual_meanings": [
+    "大力攻坚"
+   ],
+   "conceptual_metaphors": [
+    "MARTIAL SKILL → EFFORT"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "bloated",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "B",
+   "context_domain": "N",
+   "basic_meaning": "肿胀的",
+   "contextual_meanings": [
+    "过度膨胀的"
+   ],
+   "conceptual_metaphors": [
+    "SWELLING → EXCESS"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "enemy",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "G",
+   "context_domain": "A",
+   "basic_meaning": "作战中的敌方",
+   "contextual_meanings": [
+    "对立破坏因素"
+   ],
+   "conceptual_metaphors": [
+    "WAR → OPPOSITION"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "slim down",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "B",
+   "context_domain": "N",
+   "basic_meaning": "变苗条",
+   "contextual_meanings": [
+    "缩减（编制规模）"
+   ],
+   "conceptual_metaphors": [
+    "BODY SHAPE → SIZE REDUCTION"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "vibrant",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "L",
+   "context_domain": "S",
+   "basic_meaning": "有生命活力的",
+   "contextual_meanings": [
+    "活跃的（市场）"
+   ],
+   "conceptual_metaphors": [
+    "VITALITY → ACTIVITY"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "大盖帽",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "U",
+   "context_domain": "G",
+   "basic_meaning": "执法人员的制式大檐帽",
+   "contextual_meanings": [
+    "多个执法主体"
+   ],
+   "conceptual_metaphors": [
+    "UNIFORM → ENFORCER"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "驱逐",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "G",
+   "context_domain": "S",
+   "basic_meaning": "强制赶出（领土/国境）",
+   "contextual_meanings": [
+    "勒令退出（市场）"
+   ],
+   "conceptual_metaphors": [
+    "EXILE → MARKET REMOVAL"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "foster",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "L",
+   "context_domain": "S",
+   "basic_meaning": "养育/抚育",
+   "contextual_meanings": [
+    "培育（营商环境）"
+   ],
+   "conceptual_metaphors": [
+    "NURTURING → DEVELOPMENT"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "odds",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "K",
+   "context_domain": "S",
+   "basic_meaning": "赌博中的赔率/胜算",
+   "contextual_meanings": [
+    "种种困难"
+   ],
+   "conceptual_metaphors": [
+    "GAMBLING → ADVERSITY"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "press ahead",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "M",
+   "context_domain": "A",
+   "basic_meaning": "用力向前压进",
+   "contextual_meanings": [
+    "坚定推进"
+   ],
+   "conceptual_metaphors": [
+    "FORWARD MOTION → PERSISTENCE"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "环境",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "H",
+   "context_domain": "I",
+   "basic_meaning": "周围的自然境况",
+   "contextual_meanings": [
+    "营商条件氛围"
+   ],
+   "conceptual_metaphors": [
+    "ENVIRONMENT → BUSINESS CLIMATE"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "革命",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "G",
+   "context_domain": "S",
+   "basic_meaning": "政治暴力变革政权",
+   "contextual_meanings": [
+    "刀刃向内的深刻变革"
+   ],
+   "conceptual_metaphors": [
+    "REVOLUTION → REFORM"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "cornerstone",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "U",
+   "context_domain": "A",
+   "basic_meaning": "墙角奠基之石",
+   "contextual_meanings": [
+    "根本基石"
+   ],
+   "conceptual_metaphors": [
+    "FOUNDATION → BASE"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "nurturing",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "L",
+   "context_domain": "S",
+   "basic_meaning": "抚育幼小",
+   "contextual_meanings": [
+    "培育（生产力）"
+   ],
+   "conceptual_metaphors": [
+    "NURTURING → DEVELOPMENT"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "tackle",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "K",
+   "context_domain": "A",
+   "basic_meaning": "（橄榄球）擒抱拦截",
+   "contextual_meanings": [
+    "处理解决（问题）"
+   ],
+   "conceptual_metaphors": [
+    "SPORT → PROBLEM SOLVING"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "基石",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "U",
+   "context_domain": "A",
+   "basic_meaning": "建筑基底的大石",
+   "contextual_meanings": [
+    "根本支撑（市场经济）"
+   ],
+   "conceptual_metaphors": [
+    "FOUNDATION → BASE"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "放在心上",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "B",
+   "context_domain": "X",
+   "basic_meaning": "置于心脏之上",
+   "contextual_meanings": [
+    "高度重视"
+   ],
+   "conceptual_metaphors": [
+    "HEART → ATTENTION"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "scrap paper",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "A",
+   "context_domain": "A",
+   "basic_meaning": "废纸",
+   "contextual_meanings": [
+    "毫无效力"
+   ],
+   "conceptual_metaphors": [
+    "WASTE PAPER → WORTHLESSNESS"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "定心丸",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "F",
+   "context_domain": "Q",
+   "basic_meaning": "安神药丸",
+   "contextual_meanings": [
+    "安抚人心的承诺"
+   ],
+   "conceptual_metaphors": [
+    "MEDICINE → REASSURANCE"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "废纸",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "A",
+   "context_domain": "A",
+   "basic_meaning": "废弃的纸张",
+   "contextual_meanings": [
+    "毫无效力之物"
+   ],
+   "conceptual_metaphors": [
+    "WASTE PAPER → WORTHLESSNESS"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "infiltration",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "V",
+   "context_domain": "S",
+   "basic_meaning": "渗入/潜入",
+   "contextual_meanings": [
+    "隐蔽渗透影响"
+   ],
+   "conceptual_metaphors": [
+    "PERMEATION → COVERT INFLUENCE"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "rise",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "M",
+   "context_domain": "S",
+   "basic_meaning": "向上移动",
+   "contextual_meanings": [
+    "国力上升"
+   ],
+   "conceptual_metaphors": [
+    "UPWARD MOTION → EMERGENCE"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "tools",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "Y",
+   "context_domain": "A",
+   "basic_meaning": "操作器具",
+   "contextual_meanings": [
+    "政治手段"
+   ],
+   "conceptual_metaphors": [
+    "TOOL → INSTRUMENT"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "崛起",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "M",
+   "context_domain": "S",
+   "basic_meaning": "（山峦等）隆起耸立",
+   "contextual_meanings": [
+    "国力兴起"
+   ],
+   "conceptual_metaphors": [
+    "UPWARD MOTION → EMERGENCE"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "渗透",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "V",
+   "context_domain": "S",
+   "basic_meaning": "液体渗入孔隙",
+   "contextual_meanings": [
+    "隐蔽施加影响"
+   ],
+   "conceptual_metaphors": [
+    "PERMEATION → COVERT INFLUENCE"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "confronted",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [],
+   "basic_domain": "S",
+   "context_domain": "A",
+   "basic_meaning": "面对面（对峙）",
+   "contextual_meanings": [
+    "面对（困难）"
+   ],
+   "conceptual_metaphors": [
+    "FACING → ENCOUNTERING"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "friends",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "S",
+   "context_domain": "Z",
+   "basic_meaning": "朋友",
+   "contextual_meanings": [
+    "友好国家"
+   ],
+   "conceptual_metaphors": [
+    "FRIENDSHIP → DIPLOMACY"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "neighborhood",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "M",
+   "context_domain": "Z",
+   "basic_meaning": "邻近街区",
+   "contextual_meanings": [
+    "周边国家"
+   ],
+   "conceptual_metaphors": [
+    "VICINITY → NEIGHBORING COUNTRIES"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "win-win",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "K",
+   "context_domain": "I",
+   "basic_meaning": "（比赛）双方取胜",
+   "contextual_meanings": [
+    "互利共赢"
+   ],
+   "conceptual_metaphors": [
+    "GAME → MUTUAL GAIN"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "痛点",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "B",
+   "context_domain": "A",
+   "basic_meaning": "疼痛的部位",
+   "contextual_meanings": [
+    "突出民生难题"
+   ],
+   "conceptual_metaphors": [
+    "PAIN → PROBLEM"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "high",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [],
+   "basic_domain": "M",
+   "context_domain": "A",
+   "basic_meaning": "空间高度高",
+   "contextual_meanings": [
+    "优先级重要"
+   ],
+   "conceptual_metaphors": [
+    "HEIGHT → IMPORTANCE"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "pressure",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "N",
+   "context_domain": "S",
+   "basic_meaning": "物理压强/挤压",
+   "contextual_meanings": [
+    "自我鞭策的紧迫感"
+   ],
+   "conceptual_metaphors": [
+    "PHYSICAL PRESSURE → STRESS"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "shoes",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "B",
+   "context_domain": "Q",
+   "basic_meaning": "鞋",
+   "contextual_meanings": [
+    "设身处地"
+   ],
+   "conceptual_metaphors": [
+    "SHOES → PERSPECTIVE"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "亮点",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "H",
+   "context_domain": "A",
+   "basic_meaning": "明亮的光点",
+   "contextual_meanings": [
+    "突出成就"
+   ],
+   "conceptual_metaphors": [
+    "LIGHT → HIGHLIGHT"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "将心比心",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "B",
+   "context_domain": "Q",
+   "basic_meaning": "拿心比照他人之心",
+   "contextual_meanings": [
+    "设身处地体谅"
+   ],
+   "conceptual_metaphors": [
+    "HEART → EMPATHY"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "肩上",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "B",
+   "context_domain": "S",
+   "basic_meaning": "肩膀之上",
+   "contextual_meanings": [
+    "承担职责"
+   ],
+   "conceptual_metaphors": [
+    "SHOULDER → RESPONSIBILITY"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "hit",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "K",
+   "context_domain": "A",
+   "basic_meaning": "击打/命中",
+   "contextual_meanings": [
+    "达成（目标）"
+   ],
+   "conceptual_metaphors": [
+    "HITTING TARGET → GOAL ACHIEVEMENT"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "en",
+   "word": "source",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [],
+   "basic_domain": "V",
+   "context_domain": "I",
+   "basic_meaning": "泉源/水源",
+   "contextual_meanings": [
+    "收入来源"
+   ],
+   "conceptual_metaphors": [
+    "SPRING → ORIGIN"
+   ],
+   "dict_sources": [
+    "LDCE"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "大账",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "I",
+   "context_domain": "A",
+   "basic_meaning": "账目",
+   "contextual_meanings": [
+    "总体测算"
+   ],
+   "conceptual_metaphors": [
+    "ACCOUNTING → OVERALL CALCULATION"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 0.67,
+   "examples": []
+  },
+  {
+   "lang": "zh",
+   "word": "汗马功劳",
+   "freq": 1,
+   "status": "confirmed",
+   "mipvu_labels": [
+    "MRW, INDIRECT"
+   ],
+   "basic_domain": "G",
+   "context_domain": "A",
+   "basic_meaning": "战马奔驰出汗的辛劳",
+   "contextual_meanings": [
+    "卓越贡献"
+   ],
+   "conceptual_metaphors": [
+    "WAR SERVICE → CONTRIBUTION"
+   ],
+   "dict_sources": [
+    "现汉7"
+   ],
+   "confidence": 1.0,
+   "examples": []
+  }
+ ]
+}
