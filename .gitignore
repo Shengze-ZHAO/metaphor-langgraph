@@ -16,3 +16,7 @@ build/
 # IDE
 .idea/
 .vscode/
+
+# Web console test artifacts & temp files
+web/_selftest_output*
+web/~$*

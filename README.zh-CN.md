@@ -84,12 +84,33 @@ Mermaid 源文件位于 [`docs/graph.mmd`](docs/graph.mmd)（可粘贴到 [merma
 
 运行**可断点续跑**：`annotations_raw.jsonl` 中已完成的 `(batch, role)` 组合在重跑时自动跳过，中断的任务直接用同一条命令重新启动即可。
 
+## 网页控制台（浏览器版）
+
+`web/index.html` 是一个**单文件网页控制台**，在浏览器里复现完整的 CLI 流水线（parse → enrich → annotate → adjudicate → statistics → review → report）——提示词、JSON Schema、多数票合并与信度公式与 CLI 完全一致。
+
+```bash
+# 可选但推荐：零依赖伴生服务器
+python web/server.py            # 启动 http://127.0.0.1:8765
+```
+
+| 使用环境 | 后端 | 需要密钥 | 连接方式 |
+|---|---|---|---|
+| 公司内网 | **Intranet A100** 预设（vLLM） | 不需要 | 本地代理（`/api/proxy`） |
+| 任意联网环境 | **DeepSeek API** 预设 | 自己的密钥 | 浏览器直连（支持 CORS） |
+| 学校 / 宿舍 | **InternLM · 书生端砚** 预设 | 校园令牌 | 直连或本地代理 |
+
+- 页面会**自动检测环境**：在内网自动启用 A100 预设；在校外显示双语提示横幅，引导选择 DeepSeek / InternLM 并粘贴自己的密钥。
+- `web/server.py` 运行时可额外获得**精确 jieba 分词 + LL 关键域**（`/api/parse`），浏览器数字与 CLI 完全一致；不启动时控制台回退到浏览器近似分词并明确标注。
+- API 密钥只存在本浏览器 localStorage（需你勾选同意），除你配置的端点外不发送到任何地方。
+- 导出：`annotations.json`、`annotations_raw.jsonl`、`summary.json`、**六表 Excel 工作簿**（与 CLI 版式一致）、`annotations.csv`、`report.md` 以及完整运行 JSON——全部在浏览器本地生成，无需联网。
+- `web/selftest.cjs` 是 Node 无头测试：用 DOM shim 加载页面脚本，端到端跑通仲裁、统计与 Excel 生成。
+
 ## 安装
 
 需要 Python ≥ 3.10。使用 [uv](https://docs.astral.sh/uv/)（推荐）：
 
 ```bash
-git clone https://github.com/<your-name>/metaphor-langgraph.git
+git clone https://github.com/Shengze-ZHAO/metaphor-langgraph.git
 cd metaphor-langgraph
 uv sync
 ```
