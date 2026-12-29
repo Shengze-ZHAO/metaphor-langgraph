@@ -1119,7 +1119,7 @@ const S = {
     temperature: 0.2, genReport: 'yes', langOrder: 'auto' },
   keys: { a100: 'EMPTY', deepseek: '', internlm: '', custom: '' },  // per-backend key store so switching presets never clobbers a saved key
   probe: {},                       // presetId -> {cls: ok|warn|bad, detail, models}
-  server: { ok: false, parse: false },
+  server: { ok: false, base: '', parse: false, tokenizer: '' },
   useProxy: false,
   session: null, parseSource: '', batches: [],
   rawRecords: [], merged: [], adjudMeta: null, summary: null, pending: [],
@@ -1205,11 +1205,34 @@ async function tryDirect(url, headers) {
 
 async function proxyProbe(url, headers) {
   try {
-    const r = await fetchTimeout('/api/probe', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    const r = await fetchTimeout((S.server.base || '') + '/api/probe', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url, headers }) }, 8000);
     if (!r.ok) return null;
     return await r.json();
   } catch (e) { return null; }
+}
+
+async function detectServer(timeoutMs = 2000) {
+  // The companion server (web/server.py) is usually same-origin (page served
+  // by it). Fall back to the default port so the console also works when the
+  // page is opened as a local file (file://) or from another origin.
+  const candidates = [];
+  if (location.protocol.startsWith('http')) candidates.push('');
+  const fallback = 'http://127.0.0.1:8765';
+  if (location.origin !== fallback) candidates.push(fallback);
+  for (const base of candidates) {
+    try {
+      const r = await fetchTimeout(base + '/health', {}, timeoutMs);
+      const j = await r.json();
+      if (j && j.ok) {
+        S.server = { ok: true, base, parse: !!j.parse, tokenizer: j.tokenizer || '' };
+        log('local server detected: /api/proxy + /api/parse (' + (j.parse ? 'jieba tokenizer ready' : 'tokenizer unavailable — browser approximation') + ')', 'dim');
+        return true;
+      }
+    } catch (e) {}
+  }
+  S.server = { ok: false, base: '', parse: false, tokenizer: '' };
+  return false;
 }
 
 function classifyProbe(r) {
@@ -1239,6 +1262,7 @@ async function probePreset(pid) {
   const url = base + '/models';
   const headers = { Authorization: 'Bearer ' + (key || 'EMPTY') };
   let r = await tryDirect(url, headers);
+  if (!r && !S.server.ok) await detectServer();  // lazy re-detect: server may have started after page load
   if (!r && S.server.ok) r = await proxyProbe(url, headers);
   const res = classifyProbe(r);
   if (res.cls === 'warn' && /401|403/.test(res.detail) && !String(key).trim()) {
@@ -1370,7 +1394,7 @@ async function chatCall({ messages, maxTokens, temperature, onDelta }) {
   try {
     let resp;
     if (S.useProxy) {
-      resp = await fetch('/api/proxy', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      resp = await fetch((S.server.base || '') + '/api/proxy', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url, headers, payload }), signal: ac.signal });
     } else {
       resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload), signal: ac.signal });
@@ -2485,7 +2509,7 @@ async function parseCorpus(showErrors = true) {
   if (!text.trim()) return false;
   try {
     if (S.server.ok && S.server.parse) {
-      const r = await fetchTimeout('/api/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const r = await fetchTimeout((S.server.base || '') + '/api/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, lang_order: S.config.langOrder === 'auto' ? null : S.config.langOrder }) }, 120000);
       const j = await r.json();
       if (j && j.available) {
@@ -2814,17 +2838,9 @@ async function init() {
   renderPresets();
   renderStages();
 
-  // detect the optional local server (web/server.py)
-  if (location.protocol.startsWith('http')) {
-    try {
-      const r = await fetchTimeout('/health', {}, 2000);
-      const j = await r.json();
-      if (j && j.ok) {
-        S.server = { ok: true, parse: !!j.parse, tokenizer: j.tokenizer || '' };
-        log('local server detected: /api/proxy + /api/parse (' + (j.parse ? 'jieba tokenizer ready' : 'tokenizer unavailable — browser approximation') + ')', 'dim');
-      }
-    } catch (e) {}
-  }
+  // detect the optional local server (web/server.py) — also works when the
+  // page is opened as a local file (file://) with the server on :8765
+  await detectServer();
   updateConnMode();
 
   // probe backends + environment hint

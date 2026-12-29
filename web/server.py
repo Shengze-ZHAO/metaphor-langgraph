@@ -188,6 +188,21 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # quieter request log
         sys.stderr.write("[server] %s\n" % (fmt % args))
 
+    def end_headers(self):
+        # CORS: the console may be opened as a local file (file://) or from
+        # another origin while this server runs on the default port — the
+        # proxy endpoints are only reachable cross-origin if we allow it.
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Expose-Headers", "Content-Type")
+        super().end_headers()
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Access-Control-Max-Age", "86400")
+        self.end_headers()
+
     def _send_json(self, obj, status=200):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
