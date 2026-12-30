@@ -26,6 +26,7 @@ Run:
 import argparse
 import json
 import os
+import socket
 import sys
 import tempfile
 import urllib.error
@@ -130,6 +131,52 @@ setTimeout(__d2run, 2500);
 document.getElementById('d2hide').addEventListener('click', function () {
   const bar = this.parentElement; bar.style.display = 'none';
 });
+
+/* automated functional test: language toggle, layout collapse, metrics tab, stage I/O modal */
+setTimeout(async () => {
+  try {
+    const r = {};
+    const h1 = document.querySelector('h1');
+    r.h1_before = h1 ? h1.textContent.trim().slice(0, 40) : 'NO H1';
+    const lt = document.getElementById('lang-toggle');
+    if (lt) { lt.click(); await new Promise(res => setTimeout(res, 400)); }
+    r.h1_after_zh = h1 ? h1.textContent.trim().slice(0, 40) : 'NO H1';
+    r.lang_btn_after = lt ? lt.textContent : 'NO BTN';
+    r.start_btn_zh = (document.getElementById('start-button') || {}).textContent;
+    const ci = document.getElementById('collapse-input');
+    if (ci) { ci.click(); await new Promise(res => setTimeout(res, 200)); }
+    r.body_collapsed = document.body.className;
+    if (ci) { ci.click(); await new Promise(res => setTimeout(res, 200)); }
+    r.body_restored = document.body.className;
+    if (lt) { lt.click(); await new Promise(res => setTimeout(res, 400)); }
+    r.h1_back_en = h1 ? h1.textContent.trim().slice(0, 40) : 'NO H1';
+    r.tabs = Array.from(document.querySelectorAll('#tabs .tab')).map(t => t.dataset.tab).join(',');
+    r.stages = document.querySelectorAll('#stepper .stage').length;
+    r.metrics_pane = !!document.getElementById('pane-metrics');
+    r.metrics_cards = !!document.getElementById('metrics-cards');
+    const st = (window.__mlg && window.__mlg.state) ? window.__mlg.state() : null;
+    r.presets = st ? Object.keys(st.config ? {} : {}).length + (document.querySelectorAll('.preset').length) : document.querySelectorAll('.preset').length;
+    r.fullview_btn = !!document.getElementById('fullscreen-tab');
+    // stage I/O modal smoke test
+    window.__mlg && window.__mlg.state && (() => { const S = window.__mlg.state(); S.nodeIO.parse = { input: 'TEST-IN', output: 'TEST-OUT', at: '09:00:00' }; })();
+    if (window.__mlg && window.__mlg.state) {
+      const S = window.__mlg.state();
+      document.querySelectorAll('#stepper .stage')[0] && document.querySelectorAll('#stepper .stage')[0].click();
+      await new Promise(res => setTimeout(res, 200));
+      r.modal_open = !document.getElementById('node-modal').classList.contains('hidden');
+      r.modal_title = document.getElementById('node-modal-title').textContent.slice(0, 30);
+      document.getElementById('node-modal-close').click();
+      r.modal_closed = document.getElementById('node-modal').classList.contains('hidden');
+    }
+    document.getElementById('d2out').textContent = 'FUNCTEST ' + JSON.stringify(r);
+    document.getElementById('d2out').style.color = '#0f0';
+    document.title = 'FT ' + JSON.stringify(r).slice(0, 400);
+  } catch (e) {
+    document.getElementById('d2out').textContent = 'FUNCTEST ERR: ' + e.message;
+    document.getElementById('d2out').style.color = '#f44';
+    document.title = 'FT-ERR ' + e.message.slice(0, 200);
+  }
+}, 4000);
 </script>"""
 
 # Make the repo importable (for the exact jieba-based parse path)
@@ -317,16 +364,27 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     ap = argparse.ArgumentParser(description="Metaphor LangGraph web console server")
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="bind address; use 0.0.0.0 to share the console on the company LAN")
     ap.add_argument("--no-open", action="store_true", help="do not auto-open the browser")
     args = ap.parse_args()
-    url = f"http://127.0.0.1:{args.port}/"
-    print(f"[server] Metaphor LangGraph web console -> {url}")
+    print(f"[server] Metaphor LangGraph web console -> http://{args.host}:{args.port}/")
     print(f"[server] parse pipeline: {'ready (jieba + domain lexicon)' if PARSE_READY else 'unavailable: ' + PARSE_ERROR}")
+    if args.host == "0.0.0.0":
+        print("[server] LAN sharing enabled — colleagues on the company network can open:")
+        try:
+            for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+                print(f"[server]   http://{ip}:{args.port}/")
+        except Exception:
+            pass
+        print("[server] pretty hostname (like af-mqm's http://192.168.0.67:18183 or http://metaphor.zsz.edu.cn):")
+        print("[server]   1) ask IT to add an internal DNS record  metaphor.zsz.edu.cn  ->  this machine's IP, or")
+        print("[server]   2) add '<this-ip>  metaphor.zsz.edu.cn' to each colleague's hosts file (no DNS needed).")
     print("[server] press Ctrl+C to stop")
-    httpd = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     if not args.no_open:
         try:
-            webbrowser.open(url)
+            webbrowser.open(f"http://127.0.0.1:{args.port}/")
         except Exception:
             pass
     try:

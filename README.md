@@ -95,15 +95,24 @@ python web/server.py            # serves http://127.0.0.1:8765
 
 | Environment | Backend | Key needed | Connection |
 |---|---|---|---|
-| Company intranet | **Intranet A100** preset (vLLM) | no | local proxy (`/api/proxy`) |
+| Company intranet | **Intranet A100** (Qwen4-35B-A3B) / **Intranet Muse** (muse-glimmer-1.5-30b) presets | no | local proxy (`/api/proxy`) |
 | Anywhere with internet | **DeepSeek API** preset | your own key | browser direct (CORS-enabled) |
 | Campus / dorm | **InternLM · 书生端砚** preset | university token | direct or local proxy |
 
-- The page auto-detects the environment: on the intranet it enables the A100 preset, elsewhere it shows a bilingual banner telling you to pick DeepSeek/InternLM and paste your own key.
+- The page auto-detects the environment: on the intranet it enables the A100/Muse presets, elsewhere it shows a bilingual banner telling you to pick DeepSeek/InternLM and paste your own key. A missing `/v1` suffix in the base URL is appended automatically.
+- UI language: **EN / 中文** toggle in the top bar (preference remembered). The left config panel can be collapsed ("Hide config"), any results tab can be opened full-screen ("⛶ Full view"), the pipeline stepper is clickable (per-stage input/output detail), and the **Metrics** tab shows per-call latency & token usage for every LLM node.
 - With `web/server.py` running you additionally get **exact jieba tokenization + LL keyness** (`/api/parse`) so browser numbers match the CLI; without it the console falls back to a browser-only approximation and says so.
 - API keys stay in this browser's localStorage (opt-in) and are never sent anywhere except the endpoint you configure.
 - Exports: `annotations.json`, `annotations_raw.jsonl`, `summary.json`, a **6-sheet Excel workbook** (same layout as the CLI), `annotations.csv`, `report.md`, and a full run JSON — all generated client-side, no network needed.
 - `web/selftest.cjs` is a Node headless test that loads the page script with a DOM shim and exercises adjudication, statistics and Excel generation end-to-end.
+
+**LAN sharing & custom hostname**: share the console with colleagues like af-mqm (`http://192.168.0.67:18183`) does —
+
+```bash
+python web/server.py --host 0.0.0.0        # prints http://<this-machine-ip>:8765/
+```
+
+For a memorable address like `http://metaphor.zsz.edu.cn`, either ① ask IT to add an internal DNS record `metaphor.zsz.edu.cn → your machine's IP`, or ② have each colleague add `<your-ip>  metaphor.zsz.edu.cn` to their hosts file (no DNS needed). The console is then reachable at that hostname.
 
 ## Installation
 

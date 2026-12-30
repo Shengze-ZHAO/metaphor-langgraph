@@ -95,11 +95,20 @@ python web/server.py            # 启动 http://127.0.0.1:8765
 
 | 使用环境 | 后端 | 需要密钥 | 连接方式 |
 |---|---|---|---|
-| 公司内网 | **Intranet A100** 预设（vLLM） | 不需要 | 本地代理（`/api/proxy`） |
+| 公司内网 | **Intranet A100**（Qwen4-35B-A3B）/ **Intranet Muse**（muse-glimmer-1.5-30b）预设 | 不需要 | 本地代理（`/api/proxy`） |
 | 任意联网环境 | **DeepSeek API** 预设 | 自己的密钥 | 浏览器直连（支持 CORS） |
 | 学校 / 宿舍 | **InternLM · 书生端砚** 预设 | 校园令牌 | 直连或本地代理 |
 
-- 页面会**自动检测环境**：在内网自动启用 A100 预设；在校外显示双语提示横幅，引导选择 DeepSeek / InternLM 并粘贴自己的密钥。
+- 页面会**自动检测环境**：在内网自动启用 A100 / Muse 预设；在校外显示双语提示横幅，引导选择 DeepSeek / InternLM 并粘贴自己的密钥。base URL 缺少 `/v1` 后缀时自动补全。
+- **界面中英文一键切换**（顶栏按钮，偏好自动记住）；左侧配置面板可折叠（"收起配置"）；任意结果标签页可全屏查看（"⛶ 全屏查看"）；流程节点（stepper）可点击查看各阶段输入/输出详情；**调用看板**（Metrics）展示每个 LLM 节点的延迟与 Token 消耗。
+
+**内网共享与自定义域名**：像 af-mqm（`http://192.168.0.67:18183`）一样分享给同事——
+
+```bash
+python web/server.py --host 0.0.0.0        # 启动时打印 http://<本机IP>:8765/
+```
+
+想要 `http://metaphor.zsz.edu.cn` 这类好记的地址，需要二选一：① 请公司/学校 IT 在内网 DNS 加一条 `metaphor.zsz.edu.cn → 你的机器IP` 记录；② 让每位同事在 hosts 文件里加一行 `<你的IP>  metaphor.zsz.edu.cn`（无需 DNS）。之后同事浏览器直接访问该域名即可。
 - `web/server.py` 运行时可额外获得**精确 jieba 分词 + LL 关键域**（`/api/parse`），浏览器数字与 CLI 完全一致；不启动时控制台回退到浏览器近似分词并明确标注。
 - API 密钥只存在本浏览器 localStorage（需你勾选同意），除你配置的端点外不发送到任何地方。
 - 导出：`annotations.json`、`annotations_raw.jsonl`、`summary.json`、**六表 Excel 工作簿**（与 CLI 版式一致）、`annotations.csv`、`report.md` 以及完整运行 JSON——全部在浏览器本地生成，无需联网。

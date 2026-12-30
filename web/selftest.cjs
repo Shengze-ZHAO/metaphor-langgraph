@@ -37,7 +37,8 @@ const documentShim = {
   querySelector: $, querySelectorAll: () => [],
   getElementById: id => $('#' + id),
   createElement: tag => fakeEl('created-' + tag),
-  body: { appendChild() {}, removeChild() {} },
+  body: { appendChild() {}, removeChild() {}, classList: { contains: () => false, toggle() {}, add() {}, remove() {} } },
+  documentElement: { lang: '', clientWidth: 1280, clientHeight: 800, scrollHeight: 2000, scrollWidth: 1280, style: {} },
   addEventListener() {},
 };
 const storage = new Map();

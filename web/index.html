@@ -144,6 +144,38 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 26px
 .keyrow { display: flex; gap: 8px; }
 .keyrow input { flex: 1; }
 .keyrow .button { flex: 0 0 auto; }
+
+/* ---- layout collapse (01 config panel) ---- */
+body.input-collapsed .input-panel { display: none; }
+body.input-collapsed .layout { grid-template-columns: 1fr; }
+.topbar-actions { display: flex; gap: 8px; align-items: center; flex: 0 0 auto; }
+.topbar-actions .button { padding: 7px 12px; font-size: 12.5px; white-space: nowrap; }
+
+/* ---- stepper: clickable stages with detail popover ---- */
+.stage { cursor: pointer; }
+.stage.has-io::after { content: ' ℹ'; font-size: 10px; }
+
+/* ---- shared modal (node I/O detail & full-screen data view) ---- */
+.modal { position: fixed; inset: 0; z-index: 1000; background: rgba(23, 27, 45, .45); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.modal.hidden { display: none; }
+.modal-card { background: #fff; color: #1e2340; border-radius: 14px; box-shadow: 0 18px 60px rgba(20, 24, 50, .35); width: min(1060px, 94vw); max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #e4e8f7; }
+.modal-head h3 { margin: 0; font-size: 15.5px; }
+.modal-body { padding: 16px 18px; overflow: auto; font-size: 13px; }
+.modal-body pre { background: #f4f6fd; border: 1px solid #e4e8f7; border-radius: 10px; padding: 12px 14px; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; overflow: auto; max-height: 340px; }
+.modal-body h4 { margin: 14px 0 6px; font-size: 13px; color: #55618f; }
+.io-sub { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 12.5px; }
+.io-sub b { color: #36459c; }
+
+/* ---- metrics dashboard ---- */
+.mtable-wrap { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.mtable-wrap table { width: 100%; border-collapse: collapse; font-size: 12.3px; }
+.mtable-wrap th, .mtable-wrap td { padding: 6px 9px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.mtable-wrap th { position: sticky; top: 0; background: #fbfcff; font-size: 11px; color: var(--muted); }
+.lat-bar { display: inline-block; height: 10px; border-radius: 5px; background: var(--primary); vertical-align: middle; margin-right: 6px; }
+.status-pill { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 11px; }
+.status-pill.ok { background: #dcfce7; color: #166534; }
+.status-pill.error { background: #fee2e2; color: #991b1b; }
 </style>
 </head>
 <body>
@@ -151,8 +183,12 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 26px
 <header class="topbar">
   <div>
     <p class="eyebrow">METAPHOR LANGGRAPH · WEB CONSOLE</p>
-    <h1>Metaphor Identification Console</h1>
-    <p class="subtitle">MIPVU word-level annotation for Chinese–English parallel corpora · three-judge adjudication · script-only statistics</p>
+    <h1 data-i18n="h1">Metaphor Identification Console</h1>
+    <p class="subtitle" data-i18n="subtitle">MIPVU word-level annotation for Chinese–English parallel corpora · three-judge adjudication · script-only statistics</p>
+  </div>
+  <div class="topbar-actions">
+    <button id="lang-toggle" class="button button-quiet" type="button" title="切换界面语言 / switch UI language">中文</button>
+    <button id="collapse-input" class="button button-quiet" type="button" data-i18n="collapse">Hide config</button>
   </div>
   <div id="health" class="health">checking backends…</div>
 </header>
@@ -162,67 +198,67 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 26px
   <!-- ============ 01 CONFIGURE & SUBMIT ============ -->
   <section class="panel input-panel">
     <div class="section-heading">
-      <div><span class="step">01</span><h2>Configure &amp; Submit</h2></div>
-      <button id="example-button" class="button button-quiet" type="button">Load example</button>
+      <div><span class="step">01</span><h2 data-i18n="cfg-heading">Configure &amp; Submit</h2></div>
+      <button id="example-button" class="button button-quiet" type="button" data-i18n="load-example">Load example</button>
     </div>
 
     <div id="env-banner" class="env-banner info hidden"></div>
 
-    <label>LLM backend</label>
+    <label data-i18n="llm-backend">LLM backend</label>
     <div class="presets" id="presets"></div>
 
-    <label for="base-url">API base URL <span class="hint" style="display:inline">(OpenAI-compatible, usually ends with /v1)</span></label>
+    <label for="base-url"><span data-i18n="base-url">API base URL</span> <span class="hint" style="display:inline" data-i18n="base-url-hint">(OpenAI-compatible, usually ends with /v1 — a missing /v1 is appended automatically)</span></label>
     <input id="base-url" type="text" spellcheck="false">
 
     <div class="row2">
       <div>
-        <label for="model">Model</label>
+        <label for="model" data-i18n="model">Model</label>
         <input id="model" type="text" spellcheck="false" list="model-list">
         <datalist id="model-list"></datalist>
       </div>
       <div>
-        <label for="conn-mode">Connection mode</label>
+        <label for="conn-mode" data-i18n="conn-mode">Connection mode</label>
         <select id="conn-mode">
-          <option value="auto">Auto (recommended)</option>
-          <option value="direct">Browser → API (direct)</option>
-          <option value="proxy">Via local proxy (/api/proxy)</option>
+          <option value="auto" data-i18n="conn-auto">Auto (recommended)</option>
+          <option value="direct" data-i18n="conn-direct">Browser → API (direct)</option>
+          <option value="proxy" data-i18n="conn-proxy">Via local proxy (/api/proxy)</option>
         </select>
       </div>
     </div>
 
-    <label for="api-key">API key</label>
+    <label for="api-key" data-i18n="api-key">API key</label>
     <div class="keyrow">
       <input id="api-key" type="password" spellcheck="false" autocomplete="off" placeholder="">
-      <button id="show-key" class="button button-quiet" type="button">Show</button>
+      <button id="show-key" class="button button-quiet" type="button" data-i18n="show">Show</button>
     </div>
     <p class="hint" id="key-hint"></p>
 
     <div class="form-actions" style="margin-top:10px">
-      <button id="probe-button" class="button button-quiet" type="button">Test connection</button>
+      <button id="probe-button" class="button button-quiet" type="button" data-i18n="test-conn">Test connection</button>
       <span id="probe-status" class="hint"></span>
     </div>
 
-    <h3>Run options</h3>
+    <h3 data-i18n="run-options">Run options</h3>
     <div class="row2">
       <div>
-        <label for="run-mode">Annotation mode</label>
+        <label for="run-mode" data-i18n="ann-mode">Annotation mode</label>
         <select id="run-mode">
-          <option value="judges">Three-judge panel + reliability (paper-grade)</option>
-          <option value="single">Single annotator (fast)</option>
+          <option value="judges" data-i18n="ann-judges">Three-judge panel + reliability (paper-grade)</option>
+          <option value="single" data-i18n="ann-single">Single annotator (fast)</option>
         </select>
       </div>
       <div>
-        <label for="limit">Max pairs (0 = all)</label>
+        <label for="limit" data-i18n="max-pairs">Max pairs (0 = all)</label>
         <input id="limit" type="number" min="0" step="1" value="0">
       </div>
     </div>
     <div class="row3">
       <div>
-        <label for="batch-size">Pairs / batch</label>
+        <label for="batch-size" data-i18n="pairs-batch">Pairs / batch</label>
         <input id="batch-size" type="number" min="1" max="20" step="1" value="8">
       </div>
       <div>
-        <label for="concurrency">Concurrent tasks</label>
+        <label for="concurrency" data-i18n="concurrency">Concurrent tasks</label>
         <input id="concurrency" type="number" min="1" max="8" step="1" value="3">
       </div>
       <div>
@@ -232,36 +268,36 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 26px
     </div>
     <div class="row2">
       <div>
-        <label for="lang-order">Language order (interleaved TXT)</label>
+        <label for="lang-order" data-i18n="lang-order">Language order (interleaved TXT)</label>
         <select id="lang-order">
-          <option value="auto">Auto-detect</option>
-          <option value="zh-en">zh line, then en line</option>
-          <option value="en-zh">en line, then zh line</option>
+          <option value="auto" data-i18n="lang-auto">Auto-detect</option>
+          <option value="zh-en" data-i18n="lang-zh-en">zh line, then en line</option>
+          <option value="en-zh" data-i18n="lang-en-zh">en line, then zh line</option>
         </select>
       </div>
       <div>
-        <label for="gen-report">Analysis report</label>
+        <label for="gen-report" data-i18n="gen-report">Analysis report</label>
         <select id="gen-report">
-          <option value="yes">Generate LLM report (Chinese Markdown)</option>
-          <option value="no">Skip report</option>
+          <option value="yes" data-i18n="report-yes">Generate LLM report (Chinese Markdown)</option>
+          <option value="no" data-i18n="report-no">Skip report</option>
         </select>
       </div>
     </div>
     <div class="row2">
       <div>
-        <label for="remember-keys">Remember keys in this browser</label>
+        <label for="remember-keys" data-i18n="remember-keys">Remember keys in this browser</label>
         <select id="remember-keys">
-          <option value="yes">Yes — store in localStorage (this device only)</option>
-          <option value="no">No — keys vanish on refresh</option>
+          <option value="yes" data-i18n="remember-yes">Yes — store in localStorage (this device only)</option>
+          <option value="no" data-i18n="remember-no">No — keys vanish on refresh</option>
         </select>
       </div>
     </div>
 
-    <h3>Corpus</h3>
-    <label for="corpus-text">Bilingual text (alternating zh / en lines)</label>
-    <textarea id="corpus-text" spellcheck="false" placeholder="Paste your corpus: one Chinese sentence, then its English translation, one pair per two lines. Blank lines are ignored."></textarea>
+    <h3 data-i18n="corpus">Corpus</h3>
+    <label for="corpus-text" data-i18n="corpus-label">Bilingual text (alternating zh / en lines)</label>
+    <textarea id="corpus-text" spellcheck="false" data-i18n-ph="corpus-ph" placeholder="Paste your corpus: one Chinese sentence, then its English translation, one pair per two lines. Blank lines are ignored."></textarea>
     <div class="file-upload">
-      <label for="corpus-file" class="file-button">Choose a .txt file</label>
+      <label for="corpus-file" class="file-button" data-i18n="choose-file">Choose a .txt file</label>
       <input id="corpus-file" class="file-input" type="file" accept=".txt,.md">
       <span id="corpus-file-name"></span>
     </div>
@@ -269,28 +305,28 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 26px
     <div id="parse-error" class="error-banner hidden"></div>
 
     <div class="form-actions">
-      <button id="start-button" class="button button-primary" type="button">Start run</button>
-      <button id="stop-button" class="button button-danger" type="button" disabled>Stop</button>
-      <button id="reset-button" class="button button-quiet" type="button">Clear results</button>
+      <button id="start-button" class="button button-primary" type="button" data-i18n="start">Start run</button>
+      <button id="stop-button" class="button button-danger" type="button" disabled data-i18n="stop">Stop</button>
+      <button id="reset-button" class="button button-quiet" type="button" data-i18n="clear">Clear results</button>
     </div>
 
     <ul class="note-list">
-      <li>Runs entirely in your browser. Corpus text is sent only to the LLM endpoint you configure; API keys stay in this browser's localStorage (if you opt in) and are never included in this page's source.</li>
-      <li>Company intranet: pick <b>Intranet A100</b> — no key needed. Elsewhere: pick <b>DeepSeek</b> or <b>InternLM</b> and paste your own key.</li>
-      <li>Same prompts, schemas, majority-vote and reliability formulas as the CLI pipeline. Review &amp; checkpoint-resume across sessions is CLI-only.</li>
+      <li data-i18n="note1">Runs entirely in your browser. Corpus text is sent only to the LLM endpoint you configure; API keys stay in this browser's localStorage (if you opt in) and are never included in this page's source.</li>
+      <li data-i18n="note2">Company intranet: pick <b>Intranet A100</b> or <b>Intranet Muse</b> — no key needed. Elsewhere: pick <b>DeepSeek</b> or <b>InternLM</b> and paste your own key.</li>
+      <li data-i18n="note3">Same prompts, schemas, majority-vote and reliability formulas as the CLI pipeline. Review &amp; checkpoint-resume across sessions is CLI-only.</li>
     </ul>
   </section>
 
   <!-- ============ 02 PIPELINE RESULTS ============ -->
   <section class="panel result-panel">
     <div class="section-heading">
-      <div><span class="step">02</span><h2>Pipeline results</h2></div>
+      <div><span class="step">02</span><h2 data-i18n="results-heading">Pipeline results</h2></div>
       <span id="task-status" class="status">idle</span>
     </div>
 
     <div id="empty-state" class="empty-state">
       <div class="empty-mark">MRW</div>
-      <p>Configure a backend, paste a bilingual corpus and start a run.<br>
+      <p data-i18n="empty-state">Configure a backend, paste a bilingual corpus and start a run.<br>
       Every stage of the LangGraph pipeline is reproduced here: parse → enrich → annotate → adjudicate → statistics → review → report.</p>
     </div>
 
@@ -299,23 +335,25 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 26px
       <div id="error-banner" class="error-banner hidden"></div>
       <div class="tasktable hidden" id="tasktable-wrap">
         <table>
-          <thead><tr><th>Task</th><th>Status</th><th>Annotations</th><th>Attempt</th><th>Tokens (p/c)</th></tr></thead>
+          <thead><tr><th data-i18n="tt-task">Task</th><th data-i18n="tt-status">Status</th><th data-i18n="tt-anns">Annotations</th><th data-i18n="tt-attempt">Attempt</th><th data-i18n="tt-tokens">Tokens (p/c)</th></tr></thead>
           <tbody id="tasktable"></tbody>
         </table>
       </div>
       <div class="log hidden" id="log"></div>
-      <div style="margin-top:10px"><button id="toggle-log" class="button button-quiet" type="button">Show run log</button></div>
+      <div style="margin-top:10px"><button id="toggle-log" class="button button-quiet" type="button" data-i18n="show-log">Show run log</button></div>
 
       <div class="tabs" id="tabs">
-        <div class="tab active" data-tab="annotations">Annotations</div>
-        <div class="tab" data-tab="review">Review queue <span id="review-count"></span></div>
-        <div class="tab" data-tab="statistics">Statistics</div>
-        <div class="tab" data-tab="report">Report</div>
+        <div class="tab active" data-tab="annotations" data-i18n="tab-annotations">Annotations</div>
+        <div class="tab" data-tab="review"><span data-i18n="tab-review">Review queue</span> <span id="review-count"></span></div>
+        <div class="tab" data-tab="statistics" data-i18n="tab-statistics">Statistics</div>
+        <div class="tab" data-tab="metrics" data-i18n="tab-metrics">Metrics</div>
+        <div class="tab" data-tab="report" data-i18n="tab-report">Report</div>
+        <button id="fullscreen-tab" class="button button-quiet" type="button" style="margin-left:auto;padding:4px 10px;font-size:12px" title="open the active tab in a full-screen view" data-i18n="full-view">⛶ Full view</button>
       </div>
       <div class="tabpane" id="pane-annotations">
         <div class="legend">
           <span class="m-indirect">MRW, indirect</span><span class="m-direct">MRW, direct</span><span class="m-implicit">MRW, implicit</span><span class="m-sim">SIM</span><span class="m-widlii">WIDLII (doubtful)</span>
-          <span class="hint" style="margin-left:auto">hover a highlighted word for its judgment</span>
+          <span class="hint" style="margin-left:auto" data-i18n="hover-hint">hover a highlighted word for its judgment</span>
         </div>
         <div id="pairs"></div>
       </div>
@@ -323,39 +361,58 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 26px
         <p class="hint" id="review-intro"></p>
         <div id="review-body"></div>
         <div class="form-actions">
-          <button id="apply-decisions" class="button button-primary" type="button">Apply decisions &amp; recompute</button>
-          <button id="skip-review" class="button button-quiet" type="button">Skip review (finalize)</button>
-          <button id="export-decisions" class="button button-quiet" type="button">Export decisions.json</button>
+          <button id="apply-decisions" class="button button-primary" type="button" data-i18n="apply-decisions">Apply decisions &amp; recompute</button>
+          <button id="skip-review" class="button button-quiet" type="button" data-i18n="skip-review">Skip review (finalize)</button>
+          <button id="export-decisions" class="button button-quiet" type="button" data-i18n="export-decisions">Export decisions.json</button>
         </div>
       </div>
       <div class="tabpane hidden" id="pane-statistics">
         <div id="stats-cards" class="metrics"></div>
         <div id="reliability"></div>
         <div class="row2">
-          <div><h3>Top conceptual metaphors — zh</h3><div class="bars" id="bars-cm-zh"></div><h3>Top conceptual metaphors — en</h3><div class="bars" id="bars-cm-en"></div></div>
-          <div><h3>Top source domains</h3><div class="bars" id="bars-src"></div><h3>Pair contrast (zh ↔ en)</h3><div id="contrast"></div></div>
+          <div><h3 data-i18n="cm-zh">Top conceptual metaphors — zh</h3><div class="bars" id="bars-cm-zh"></div><h3 data-i18n="cm-en">Top conceptual metaphors — en</h3><div class="bars" id="bars-cm-en"></div></div>
+          <div><h3 data-i18n="src-domains">Top source domains</h3><div class="bars" id="bars-src"></div><h3 data-i18n="pair-contrast">Pair contrast (zh ↔ en)</h3><div id="contrast"></div></div>
         </div>
         <div id="keyness-block"></div>
       </div>
+      <div class="tabpane hidden" id="pane-metrics">
+        <div id="metrics-cards" class="metrics"></div>
+        <h3 data-i18n="per-call">Per-call latency &amp; token usage</h3>
+        <div class="bars" id="metrics-bars"></div>
+        <div class="mtable-wrap">
+          <table>
+            <thead><tr><th data-i18n="mt-node">Node</th><th>Time</th><th data-i18n="mt-latency">Latency</th><th>Tokens (p/c/total)</th><th data-i18n="mt-status">Status</th></tr></thead>
+            <tbody id="metrics-table-body"></tbody>
+          </table>
+        </div>
+      </div>
       <div class="tabpane hidden" id="pane-report">
-        <div id="report-body" class="report-md"><p class="hint">No report yet.</p></div>
+        <div id="report-body" class="report-md"><p class="hint" data-i18n="no-report">No report yet.</p></div>
       </div>
 
-      <h3>Export</h3>
+      <h3 data-i18n="export">Export</h3>
       <div class="exportbar">
         <button class="button button-quiet" id="export-annotations">annotations.json</button>
         <button class="button button-quiet" id="export-jsonl">annotations_raw.jsonl</button>
         <button class="button button-quiet" id="export-summary">summary.json</button>
-        <button class="button button-quiet" id="export-xlsx">Excel workbook (6 sheets)</button>
+        <button class="button button-quiet" id="export-xlsx" data-i18n="export-xlsx">Excel workbook (6 sheets)</button>
         <button class="button button-quiet" id="export-csv">annotations.csv</button>
         <button class="button button-quiet" id="export-report">report.md</button>
-        <button class="button button-quiet" id="export-run">full run (JSON)</button>
+        <button class="button button-quiet" id="export-run" data-i18n="export-run">full run (JSON)</button>
       </div>
     </div>
   </section>
 </main>
 
-<footer>Metaphor LangGraph web console · everything runs locally in your browser · corpus is only sent to the LLM endpoint you choose</footer>
+<footer data-i18n="footer">Metaphor LangGraph web console · everything runs locally in your browser · corpus is only sent to the LLM endpoint you choose</footer>
+
+<!-- ======== shared modal: node I/O detail & full-screen data view ======== -->
+<div id="node-modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><h3 id="node-modal-title"></h3><button id="node-modal-close" class="button button-quiet" type="button">✕ close</button></div>
+    <div class="modal-body" id="node-modal-body"></div>
+  </div>
+</div>
 
 <!-- ======== MIPVU protocol (verbatim method payload, same as references/mipvu_protocol.md) ======== -->
 <script>
@@ -1082,11 +1139,18 @@ function validateBatch(rawObj, batchPairs) {
 const PRESETS = {
   a100: {
     label: 'Intranet A100', sub: 'company network · no key',
-    baseUrl: 'http://192.168.0.194:8000/v1', model: 'Qwen4-35B-A3B',
+    baseUrl: 'http://192.168.0.194:8000', model: 'Qwen4-35B-A3B',
     keyPlaceholder: 'EMPTY (the intranet server has no auth)',
     keyHint: 'The intranet vLLM endpoint requires no real key — keep the placeholder "EMPTY".',
-    hint: 'Reachable only on the company network. The vLLM server does not emit CORS headers, so use the local-proxy connection mode (start web/server.py). Thinking mode is switched off automatically.',
+    hint: 'Reachable only on the company network. The vLLM server does not emit CORS headers, so use the local-proxy connection mode (start web/server.py). Thinking mode is switched off automatically. A trailing /v1 is appended automatically when missing.',
     extraBody: { chat_template_kwargs: { enable_thinking: false } },
+  },
+  muse: {
+    label: 'Intranet Muse', sub: 'company network · no key',
+    baseUrl: 'http://192.168.0.213:8000', model: 'muse-glimmer-1.5-30b',
+    keyPlaceholder: 'EMPTY (the intranet server has no auth)',
+    keyHint: 'The intranet endpoint requires no real key — keep the placeholder "EMPTY".',
+    hint: 'Second company model server (muse-glimmer-1.5-30b). Reachable only on the company network — use the local-proxy connection mode. A trailing /v1 is appended automatically when missing.',
   },
   deepseek: {
     label: 'DeepSeek API', sub: 'works anywhere · your key',
@@ -1117,7 +1181,7 @@ const S = {
   config: { backend: 'a100', baseUrl: PRESETS.a100.baseUrl, model: PRESETS.a100.model, apiKey: 'EMPTY',
     rememberKeys: 'yes', connMode: 'auto', runMode: 'judges', limit: 0, batchSize: 8, concurrency: 3,
     temperature: 0.2, genReport: 'yes', langOrder: 'auto' },
-  keys: { a100: 'EMPTY', deepseek: '', internlm: '', custom: '' },  // per-backend key store so switching presets never clobbers a saved key
+  keys: { a100: 'EMPTY', muse: 'EMPTY', deepseek: '', internlm: '', custom: '' },  // per-backend key store so switching presets never clobbers a saved key
   probe: {},                       // presetId -> {cls: ok|warn|bad, detail, models}
   server: { ok: false, base: '', parse: false, tokenizer: '' },
   useProxy: false,
@@ -1129,6 +1193,8 @@ const S = {
   running: false, stopFlag: false, aborters: new Set(),
   reviewDone: false, reportDone: false,
   stageState: {},
+  callLog: [],                     // one record per LLM call: node/model/latency/tokens/status (metrics dashboard)
+  nodeIO: {},                      // stage -> { input, output, sub: [{k, input, output}], at } for the pipeline detail popover
 };
 
 /* ---------- tiny helpers ---------- */
@@ -1154,14 +1220,55 @@ function setStatus(text, cls) {
 }
 
 const STAGES = ['parse', 'enrich', 'annotate', 'adjudicate', 'statistics', 'review', 'report'];
+const STAGE_LABELS = { parse: 'Parse / 解析', enrich: 'Enrich / 增强', annotate: 'Annotate / 标注', adjudicate: 'Adjudicate / 仲裁', statistics: 'Statistics / 统计', review: 'Review / 复核', report: 'Report / 报告' };
 function renderStages() {
   $('#stepper').innerHTML = STAGES.map(s => {
     const st = S.stageState[s] || 'pending';
-    const label = { parse: 'Parse', enrich: 'Enrich', annotate: 'Annotate', adjudicate: 'Adjudicate', statistics: 'Statistics', review: 'Review', report: 'Report' }[s];
-    return `<span class="stage ${st === 'pending' ? '' : st}" data-stage="${s}">${label}${st === 'active' ? ' …' : ''}</span>`;
+    const label = STAGE_LABELS[s];
+    const io = S.nodeIO[s];
+    return `<span class="stage ${st === 'pending' ? '' : st}${io ? ' has-io' : ''}" data-stage="${s}" title="click for stage I/O detail">${label}${st === 'active' ? ' …' : ''}</span>`;
   }).join('');
+  document.querySelectorAll('#stepper .stage').forEach(el =>
+    el.addEventListener('click', () => openNodeModal(el.dataset.stage)));
 }
 function stage(name, state) { S.stageState[name] = state; renderStages(); }
+
+/* stage I/O capture for the detail popover */
+function setNodeIO(stageName, patch) {
+  const cur = S.nodeIO[stageName] || { input: '', output: '', sub: null };
+  S.nodeIO[stageName] = { ...cur, ...patch, at: new Date().toTimeString().slice(0, 8) };
+  renderStages();
+}
+
+function openNodeModal(stageName) {
+  const io = S.nodeIO[stageName];
+  const body = $('#node-modal-body');
+  if (!io) {
+    $('#node-modal-title').textContent = STAGE_LABELS[stageName] || stageName;
+    body.innerHTML = '<p class="hint">No captured I/O for this stage yet — it will be recorded during a run.</p>';
+  } else {
+    $('#node-modal-title').textContent = (STAGE_LABELS[stageName] || stageName) + '  ·  ' + (io.at || '');
+    let html = '';
+    if (io.input) html += `<h4>Input / 输入</h4><pre>${esc(io.input)}</pre>`;
+    if (io.sub && io.sub.length) {
+      html += `<h4>Sub-calls / 子调用 (${io.sub.length})</h4>`;
+      html += io.sub.map(x => `<div class="io-sub"><b>${esc(x.k)}</b><br>in: ${esc(String(x.input || '').slice(0, 220))}<br>out: ${esc(String(x.output || '').slice(0, 260))}</div>`).join('');
+    }
+    if (io.output) html += `<h4>Output / 输出</h4><pre>${esc(io.output)}</pre>`;
+    body.innerHTML = html || '<p class="hint">(empty)</p>';
+  }
+  $('#node-modal').classList.remove('hidden');
+}
+
+function openDataView(name) {
+  const pane = $('#pane-' + name);
+  if (!pane) return;
+  $('#node-modal-title').textContent = ({ annotations: 'Annotations / 标注结果', review: 'Review queue / 复核队列', statistics: 'Statistics / 统计', metrics: 'Metrics / 调用看板', report: 'Report / 分析报告' })[name] || name;
+  $('#node-modal-body').innerHTML = pane.innerHTML;
+  $('#node-modal').classList.remove('hidden');
+}
+
+function closeNodeModal() { $('#node-modal').classList.add('hidden'); }
 
 function renderTasks() {
   const tb = $('#tasktable');
@@ -1186,6 +1293,58 @@ function addUsage(usage, ts) {
   S.usage.ct += usage.completion_tokens || 0;
   S.usage.calls++;
   if (ts) { ts.pt = (ts.pt || 0) + (usage.prompt_tokens || 0); ts.ct = (ts.ct || 0) + (usage.completion_tokens || 0); }
+}
+
+/* ---------- metrics dashboard: one record per LLM call ---------- */
+const NODE_NAMES = { mipvu_annotator: 'annotator (single)', report: 'report writer' };
+function nodeName(role) {
+  return NODE_NAMES[role] || (/^judge/.test(role) ? role.replace('_', ' ') : role || 'chat');
+}
+function recordCall(node, model, t0, usage, status, error) {
+  try {
+    const ms = Math.round(performance.now() - t0);
+    const pt = (usage && usage.prompt_tokens) || 0;
+    const ct = (usage && usage.completion_tokens) || 0;
+    S.callLog.push({
+      node: nodeName(node), model: model || '', ms, pt, ct, total: pt + ct, status,
+      error: error ? String(error).slice(0, 160) : '',
+      at: new Date().toTimeString().slice(0, 8),
+    });
+    renderMetrics();
+  } catch (e) {}
+}
+
+function renderMetrics() {
+  const cards = $('#metrics-cards'), bars = $('#metrics-bars'), tbody = $('#metrics-table-body');
+  if (!cards) return;                    // metrics pane removed / not yet in DOM
+  const L = S.callLog;
+  const okCalls = L.filter(x => x.status === 'ok');
+  const totalMs = okCalls.reduce((a, x) => a + x.ms, 0);
+  const pt = L.reduce((a, x) => a + x.pt, 0), ct = L.reduce((a, x) => a + x.ct, 0);
+  const errN = L.length - okCalls.length;
+  const avgMs = okCalls.length ? Math.round(totalMs / okCalls.length) : 0;
+  const fmtMs = ms => ms >= 1000 ? (ms / 1000).toFixed(1) + ' s' : ms + ' ms';
+  cards.innerHTML = [
+    ['LLM calls / 调用次数', L.length, `${errN ? errN + ' failed' : 'all ok'}`],
+    ['Total latency / 总耗时', fmtMs(totalMs), `avg ${fmtMs(avgMs)} / call`],
+    ['Prompt tokens', pt.toLocaleString(), 'input'],
+    ['Completion tokens', ct.toLocaleString(), 'output'],
+    ['Total tokens', (pt + ct).toLocaleString(), 'p + c'],
+  ].map(([k, v, sub]) => `<div class="metric"><span>${k}</span><strong>${v}</strong> <small>${sub}</small></div>`).join('');
+
+  const maxMs = Math.max(1, ...L.map(x => x.ms));
+  bars.innerHTML = L.length ? L.map(x =>
+    `<div class="bar-row"><span>${esc(x.node)} · ${esc(x.at)}</span>` +
+    `<span class="bar-track"><span class="bar-fill${x.status === 'ok' ? '' : ' alt'}" style="width:${Math.max(2, Math.round(x.ms / maxMs * 100))}%"></span></span>` +
+    `<span>${fmtMs(x.ms)}</span></div>`).join('')
+    : '<p class="hint">No LLM calls recorded yet — run the pipeline to collect latency/token metrics.</p>';
+
+  tbody.innerHTML = L.length ? [...L].reverse().map(x =>
+    `<tr><td>${esc(x.node)}</td><td>${esc(x.at)}</td>` +
+    `<td><span class="lat-bar" style="width:${Math.max(6, Math.round(x.ms / maxMs * 90))}px"></span>${fmtMs(x.ms)}</td>` +
+    `<td>${x.pt} / ${x.ct} / ${x.total}</td>` +
+    `<td><span class="status-pill ${x.status}">${x.status}</span>${x.error ? `<br><span class="hint">${esc(x.error)}</span>` : ''}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="hint">no data yet</td></tr>';
 }
 
 /* ---------- probing ---------- */
@@ -1256,7 +1415,7 @@ function classifyProbe(r) {
 
 async function probePreset(pid) {
   const p = PRESETS[pid];
-  const base = String(pid === S.config.backend ? S.config.baseUrl : p.baseUrl || '').replace(/\/+$/, '');
+  const base = withV1(String(pid === S.config.backend ? S.config.baseUrl : p.baseUrl || ''));
   if (!base) { S.probe[pid] = { cls: 'bad', detail: 'no base URL' }; return; }
   const key = pid === S.config.backend ? (S.config.apiKey || '') : (S.keys[pid] || '');
   const url = base + '/models';
@@ -1274,12 +1433,17 @@ async function probePreset(pid) {
 function dotCls(cls) { return cls === 'ok' ? 'ok' : cls === 'warn' ? 'warn' : 'bad'; }
 
 function renderPresets() {
+  const tr = (pid, field) => {
+    const key = PRESET_I18N[pid] + '-' + field;
+    return (LANG === 'zh' && I18N_ZH[key]) ? I18N_ZH[key] : p_field(pid, field);
+  };
+  const p_field = (pid, field) => PRESETS[pid][field === 'label' ? 'label' : 'sub'];
   $('#presets').innerHTML = Object.entries(PRESETS).map(([pid, p]) => {
     const pr = S.probe[pid];
     const dot = pr ? `<span class="dot ${dotCls(pr.cls)}" title="${esc(pr.detail)}"></span>` : '<span class="dot"></span>';
     return `<div class="preset ${S.config.backend === pid ? 'active' : ''}" data-preset="${pid}">
-      <div class="p-name"><span>${esc(p.label)}</span>${dot}</div>
-      <div class="p-desc">${esc(p.sub)}${pr && pr.cls !== 'ok' ? ' · ' + esc(pr.detail) : ''}</div>
+      <div class="p-name"><span>${esc(tr(pid, 'label'))}</span>${dot}</div>
+      <div class="p-desc">${esc(tr(pid, 'sub'))}${pr && pr.cls !== 'ok' ? ' · ' + esc(pr.detail) : ''}</div>
     </div>`;
   }).join('');
   document.querySelectorAll('.preset').forEach(el => el.addEventListener('click', () => selectPreset(el.dataset.preset)));
@@ -1292,22 +1456,27 @@ function renderHealth() {
     const sym = pr.cls === 'ok' ? '✓' : pr.cls === 'warn' ? '!' : '✗';
     return `<span class="${pr.cls}">${sym}</span>`;
   };
-  $('#health').innerHTML = `A100 ${mark('a100')} · DeepSeek ${mark('deepseek')} · InternLM ${mark('internlm')}` +
+  $('#health').innerHTML = `A100 ${mark('a100')} · Muse ${mark('muse')} · DeepSeek ${mark('deepseek')} · InternLM ${mark('internlm')}` +
     (S.server.ok ? ' · <span class="ok">local server ✓</span>' : '');
 }
 
 function renderEnvBanner() {
   const el = $('#env-banner');
   el.classList.remove('hidden');
-  const a100 = S.probe.a100;
+  const intranetIds = ['a100', 'muse'].filter(pid => S.probe[pid] && S.probe[pid].cls === 'ok');
+  const names = { a100: 'A100 (Qwen4-35B-A3B)', muse: 'Muse (muse-glimmer-1.5-30b)' };
   const lines = [];
-  if (a100 && a100.cls === 'ok') {
+  if (intranetIds.length) {
     el.className = 'env-banner good';
-    lines.push('✓ Company intranet detected — the Intranet A100 backend is available (no key needed).');
+    const list = intranetIds.map(pid => names[pid]).join(', ');
+    lines.push(LANG === 'zh' ? I18N_ZH['env-good'] + list + I18N_ZH['env-good-tail']
+      : '✓ Company intranet detected — available backends: ' + list + ' (no key needed).');
   } else {
     el.className = 'env-banner info';
-    lines.push('ℹ Not on the company intranet (A100 unreachable). 校外环境属正常现象：选择 DeepSeek 或 InternLM，并粘贴你自己的 API 密钥即可使用。');
-    lines.push('Pick <b>DeepSeek</b> or <b>InternLM</b> and paste your own API key — the console works anywhere with internet.');
+    lines.push(LANG === 'zh' ? I18N_ZH['env-info']
+      : 'ℹ Not on the company intranet (A100 / Muse unreachable). 校外环境属正常现象：选择 DeepSeek 或 InternLM，并粘贴你自己的 API 密钥即可使用。');
+    lines.push(LANG === 'zh' ? I18N_ZH['env-info2']
+      : 'Pick <b>DeepSeek</b> or <b>InternLM</b> and paste your own API key — the console works anywhere with internet.');
   }
   const il = S.probe.internlm;
   if (il && /expired/i.test(il.detail || '')) lines.push(`⚠ InternLM: ${esc(il.detail)}.`);
@@ -1354,10 +1523,19 @@ async function probeAll() {
  * LLM client — OpenAI-compatible /chat/completions with SSE streaming.
  * Direct (browser → API) or via the optional local proxy (/api/proxy).
  * ========================================================================= */
+function withV1(base) {
+  // OpenAI-compatible convention: <server>/v1/chat/completions. Like most
+  // agents, auto-append the /v1 version segment when the user omits it —
+  // so http://192.168.0.194:8000 and http://192.168.0.194:8000/v1 both work.
+  base = String(base || '').trim().replace(/\/+$/, '');
+  if (!base || /\/v\d+[a-z]*$/i.test(base)) return base;
+  return base + '/v1';
+}
+
 function effBackend() {
   const p = PRESETS[S.config.backend];
   return {
-    baseUrl: String(S.config.baseUrl || p.baseUrl || '').replace(/\/+$/, ''),
+    baseUrl: withV1(S.config.baseUrl || p.baseUrl || ''),
     model: S.config.model || p.model || '',
     apiKey: S.config.apiKey ?? '',
     extraBody: p.extraBody || null,
@@ -1381,7 +1559,7 @@ function apiError(status, bodyText) {
   return err;
 }
 
-async function chatCall({ messages, maxTokens, temperature, onDelta }) {
+async function chatCall({ messages, maxTokens, temperature, onDelta, node }) {
   const b = effBackend();
   if (!b.baseUrl) throw new Error('No API base URL configured.');
   if (!b.model) throw new Error('No model configured.');
@@ -1391,6 +1569,7 @@ async function chatCall({ messages, maxTokens, temperature, onDelta }) {
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (b.apiKey || 'EMPTY') };
   const ac = new AbortController();
   S.aborters.add(ac);
+  const t0 = performance.now();
   try {
     let resp;
     if (S.useProxy) {
@@ -1401,9 +1580,10 @@ async function chatCall({ messages, maxTokens, temperature, onDelta }) {
     }
     if (!resp.ok) {
       const txt = await resp.text();
+      recordCall(node, b.model, t0, null, 'error', `HTTP ${resp.status}`);
       if (payload.stream_options && /stream_options/i.test(txt)) {
         delete payload.stream_options;
-        return chatCall({ messages, maxTokens, temperature, onDelta });
+        return chatCall({ messages, maxTokens, temperature, onDelta, node });
       }
       throw apiError(resp.status, txt);
     }
@@ -1429,8 +1609,10 @@ async function chatCall({ messages, maxTokens, temperature, onDelta }) {
         } catch (e) {}
       }
     }
+    recordCall(node, b.model, t0, usage, 'ok', null);
     return { text: full, usage };
   } catch (e) {
+    if (!(e && e.api)) recordCall(node, b.model, t0, null, 'error', e && e.message);
     if (e.name === 'TypeError') throw apiError(0, 'Failed to fetch (network or CORS).');
     throw e;
   } finally {
@@ -1465,7 +1647,7 @@ async function annotationWorker(task) {
     if (S.stopFlag) break;
     try {
       const msgs = buildMessages(nodeId, role, { judge_name: judgeName, batch: items }, PROTO);
-      const { text, usage } = await chatCall({ messages: msgs, maxTokens: 16384, temperature: Number(S.config.temperature) || 0.2 });
+      const { text, usage } = await chatCall({ messages: msgs, maxTokens: 16384, temperature: Number(S.config.temperature) || 0.2, node: role });
       addUsage(usage, ts);
       const obj = extractJsonObject(text);
       if (!obj) {
@@ -1487,6 +1669,20 @@ async function annotationWorker(task) {
   ts.status = parsed ? 'done' : 'error';
   ts.n = anns.length; ts.attempt = attempt; ts.error = rec.error;
   log(`[annotate] ${role} · batch ${batchIdx} → ${anns.length} annotation(s) (attempt ${attempt})`, parsed ? 'ok' : 'err');
+  {
+    const io = S.nodeIO.annotate || { input: '', output: '', sub: [] };
+    if (!io.sub) io.sub = [];
+    io.sub.push({
+      k: `${role} · batch ${batchIdx}`,
+      input: `${items.length} pairs: ` + items.map(p => p.pair_id).join(', '),
+      output: parsed ? `${anns.length} annotations (attempt ${attempt}): ` + anns.slice(0, 6).map(a => `${a.pair_id}/${a.word}[${a.category}]`).join(', ') + (anns.length > 6 ? ' …' : '') : `FAILED: ${rec.error || 'not parseable'}`,
+    });
+    io.input = `batch size ${items.length} · ${io.sub.length} call(s) so far · schema: MIPVU word-level JSON`;
+    io.output = `total annotations so far: ${S.rawRecords.reduce((a, r) => a + (r.n || 0), 0)}`;
+    io.at = new Date().toTimeString().slice(0, 8);
+    S.nodeIO.annotate = io;
+    renderStages();
+  }
   renderTasks();
 }
 
@@ -1817,10 +2013,14 @@ async function generateReport() {
   let annotationsJson = JSON.stringify(S.merged);
   if (annotationsJson.length > 60000) annotationsJson = annotationsJson.slice(0, 60000);
   const msgs = buildMessages('report', 'report_writer', { summary_json: summaryJson, annotations_json: annotationsJson }, '');
-  const { text } = await chatCall({ messages: msgs, maxTokens: 6000, temperature: Number(S.config.temperature) || 0.2 });
+  const { text } = await chatCall({ messages: msgs, maxTokens: 6000, temperature: Number(S.config.temperature) || 0.2, node: 'report' });
   S.reportMd = text.replace(/^```(?:markdown|md)?\s*\n?/, '').replace(/\n?```\s*$/, '');
   renderReport();
   stage('report', 'done');
+  setNodeIO('report', {
+    input: `summary JSON (${summaryJson.length} chars) + annotations JSON (${annotationsJson.length} chars)`,
+    output: `report.md (${S.reportMd.length} chars) — first lines:\n` + S.reportMd.split('\n').slice(0, 6).join('\n'),
+  });
   log('[report] report generated', 'ok');
 }
 
@@ -2534,6 +2734,10 @@ async function parseCorpus(showErrors = true) {
     preview.innerHTML = `parsed <b>${S.session.pairs.length}</b> pairs (evaluating ${evaluated.length}) · ` +
       `zh tokens <b>${S.session.meta.zh_word_tokens}</b> · en tokens <b>${S.session.meta.en_word_tokens}</b> · ` +
       `candidates ${candN} · ${S.batches.length} batch(es) · tokenizer: ${esc(S.parseSource)}`;
+    setNodeIO('parse', {
+      input: `corpus text (${text.length} chars) — head: ` + text.slice(0, 200).replace(/\s+/g, ' '),
+      output: preview.textContent,
+    });
     if (!S.running) { stage('parse', 'done'); stage('enrich', 'done'); }
     return true;
   } catch (e) {
@@ -2571,12 +2775,30 @@ async function startRun() {
   }
   resetResults();
   S.running = true; S.stopFlag = false; S.lastError = '';
+  S.callLog = []; S.nodeIO = {}; renderMetrics();
   $('#start-button').disabled = true;
   $('#stop-button').disabled = false;
   $('#empty-state').classList.add('hidden');
   $('#run-area').classList.remove('hidden');
   $('#error-banner').classList.add('hidden');
   stage('parse', 'done'); stage('enrich', 'done');
+  setStatus('annotating…', 'status-running');
+  {
+    const np = Math.min(S.session.pairs.length, Number(S.config.limit) || S.session.pairs.length);
+    const zhT = S.session.pairs.reduce((a, p) => a + (p.zh.tokens || []).length, 0);
+    const enT = S.session.pairs.reduce((a, p) => a + (p.en.tokens || []).length, 0);
+    const zhC = S.session.pairs.reduce((a, p) => a + (p.zh.cands || []).length, 0);
+    const enC = S.session.pairs.reduce((a, p) => a + (p.en.cands || []).length, 0);
+    setNodeIO('parse', {
+      input: `corpus: ${S.session.pairs.length} pair(s) · source: ${S.parseSource}`,
+      output: `tokenization — zh tokens ${zhT} · en tokens ${enT} · candidates zh ${zhC} / en ${enC}`,
+    });
+    setNodeIO('enrich', {
+      input: `${S.session.pairs.length} parsed pair(s)`,
+      output: `batches: ${S.batches.length} (batch size ${S.config.batchSize}) · domain lexicon + LL keyness prepared`,
+    });
+    void np;
+  }
   setStatus('annotating…', 'status-running');
   log(`[run] backend=${S.config.backend} model=${b.model} mode=${S.config.runMode === 'judges' ? 'three-judge' : 'single'} · pairs=${Math.min(S.session.pairs.length, Number(S.config.limit) || S.session.pairs.length)} · batches=${S.batches.length} · concurrency=${S.config.concurrency} · connection=${S.useProxy ? 'local proxy' : 'browser direct'}`);
   try {
@@ -2591,9 +2813,23 @@ async function startRun() {
     stage('annotate', 'done');
     stage('adjudicate', 'active');
     adjudicate();
+    {
+      const m = S.adjudMeta || {};
+      setNodeIO('adjudicate', {
+        input: `${S.rawRecords.length} raw record(s) from ${targets.length} role(s) × ${S.batches.length} batch(es)`,
+        output: `${S.merged.length} merged annotation(s) · agreement ${m.percent_agreement_3judge ?? '-'}% · Fleiss κ ${m.fleiss_kappa ?? '-'} · Gwet AC1 ${m.gwet_ac1 ?? '-'} · needs review: ${S.pending.length}`,
+      });
+    }
     stage('adjudicate', 'done');
     stage('statistics', 'active');
     computeAndRenderStats();
+    {
+      const s = S.summary || {};
+      setNodeIO('statistics', {
+        input: `${S.merged.length} merged annotation(s)`,
+        output: `metaphor density — zh ${s.zh_metaphor_density_per_1000 ?? '-'} / en ${s.en_metaphor_density_per_1000 ?? '-'} per 1000 tokens · low-confidence words: ${(S.pending || []).length}`,
+      });
+    }
     stage('statistics', 'done');
     switchTab('annotations');
     stage('review', 'active');
@@ -2601,9 +2837,14 @@ async function startRun() {
       renderReview();
       setStatus(`${S.pending.length} item(s) pending review`, 'status-running');
       switchTab('review');
+      setNodeIO('review', {
+        input: `${S.pending.length} low-confidence annotation(s) (no 3/3 majority)`,
+        output: 'waiting for human decisions (Apply / Skip)…',
+      });
       await waitForReview();
     } else {
       log('[human_review] no pending items, finalizing without review');
+      setNodeIO('review', { input: '—', output: 'no pending items — finalized without review' });
     }
     stage('review', 'done');
     if (S.config.genReport === 'yes') {
@@ -2611,6 +2852,7 @@ async function startRun() {
     } else {
       stage('report', 'done');
       log('[report] skipped (disabled in options)');
+      setNodeIO('report', { input: `${S.merged.length} merged annotations + summary`, output: 'skipped (disabled in options)' });
     }
     setStatus(`done · ${S.usage.calls} calls · tokens ${S.usage.pt}/${S.usage.ct}`, 'status-done');
     $('#run-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2732,6 +2974,110 @@ function restoreLastRun() {
 }
 
 /* =========================================================================
+ * UI language (EN / 中文) — data-i18n driven, preference in localStorage
+ * ========================================================================= */
+const I18N_ZH = {
+  'h1': '隐喻识别控制台',
+  'subtitle': '中英平行语料的 MIPVU 词级隐喻标注 · 三裁判仲裁 · 纯脚本统计',
+  'collapse': '收起配置', 'expand': '展开配置',
+  'cfg-heading': '01 · 配置与提交',
+  'load-example': '载入示例',
+  'llm-backend': '模型后端',
+  'base-url': 'API base URL',
+  'base-url-hint': '（OpenAI 兼容格式，通常以 /v1 结尾——缺失时自动补全）',
+  'model': '模型名称',
+  'conn-mode': '连接方式',
+  'conn-auto': '自动（推荐）',
+  'conn-direct': '浏览器直连 API',
+  'conn-proxy': '经本地代理 (/api/proxy)',
+  'api-key': 'API 密钥',
+  'show': '显示',
+  'test-conn': '测试连接',
+  'run-options': '运行选项',
+  'ann-mode': '标注模式',
+  'ann-judges': '三裁判独立标注 + 信度指标（论文级）',
+  'ann-single': '单标注员（快速）',
+  'max-pairs': '最多标注对数（0 = 全部）',
+  'pairs-batch': '每批句对数',
+  'concurrency': '并发任务数',
+  'lang-order': '语言顺序（交错的 TXT）',
+  'lang-auto': '自动检测',
+  'lang-zh-en': '先中文行，后英文行',
+  'lang-en-zh': '先英文行，后中文行',
+  'gen-report': '分析报告',
+  'report-yes': '生成 LLM 报告（中文 Markdown）',
+  'report-no': '跳过报告',
+  'remember-keys': '在本浏览器记住密钥',
+  'remember-yes': '是——存入 localStorage（仅本机）',
+  'remember-no': '否——刷新后清除',
+  'corpus': '语料',
+  'corpus-label': '双语原文（中英行交替）',
+  'corpus-ph': '粘贴语料：一行中文句子，紧跟其英文译文，两行为一组。空行会被忽略。',
+  'choose-file': '选择 .txt 文件',
+  'start': '开始标注',
+  'stop': '停止',
+  'clear': '清空结果',
+  'note1': '全部在你的浏览器内运行。语料只会发送到你配置的 LLM 端点；密钥仅存于本机 localStorage（如你选择记住），绝不写入页面源码。',
+  'note2': '公司内网：选 <b>Intranet A100</b> 或 <b>Intranet Muse</b>——免密钥。校外：选 <b>DeepSeek</b> 或 <b>InternLM</b> 并粘贴自己的密钥。',
+  'note3': '提示词、数据模式、多数投票与信度公式与 CLI 流水线完全一致。跨会话的复核与断点续跑仅 CLI 支持。',
+  'results-heading': '02 · 流水线结果',
+  'empty-state': '配置后端、粘贴双语语料后点击"开始标注"。<br>LangGraph 流水线的每个阶段在此完整复现：解析 → 增强 → 标注 → 仲裁 → 统计 → 复核 → 报告。',
+  'tt-task': '任务', 'tt-status': '状态', 'tt-anns': '注释数', 'tt-attempt': '尝试', 'tt-tokens': 'Token（提示/生成）',
+  'show-log': '显示运行日志', 'hide-log': '收起运行日志',
+  'tab-annotations': '标注结果', 'tab-review': '复核队列', 'tab-statistics': '统计', 'tab-metrics': '调用看板', 'tab-report': '报告',
+  'full-view': '⛶ 全屏查看',
+  'hover-hint': '鼠标悬停高亮词可查看判定依据',
+  'apply-decisions': '应用修改并重算',
+  'skip-review': '跳过复核（定稿）',
+  'export-decisions': '导出 decisions.json',
+  'cm-zh': '高频概念隐喻——中文', 'cm-en': '高频概念隐喻——英文',
+  'src-domains': '高频源域', 'pair-contrast': '句对差异（中 ↔ 英）',
+  'per-call': '每次调用的延迟与 Token 消耗',
+  'mt-node': '节点', 'mt-latency': '延迟', 'mt-status': '状态',
+  'no-report': '暂无报告。',
+  'export': '导出',
+  'export-xlsx': 'Excel 工作簿（6 表）',
+  'export-run': '完整运行 (JSON)',
+  'footer': '隐喻识别 LangGraph 网页控制台 · 全部在浏览器本地运行 · 语料仅发送给你选择的 LLM 端点',
+  // preset cards & environment banner (rendered dynamically)
+  'p-a100-label': '内网 A100', 'p-a100-sub': '公司内网 · 免密钥',
+  'p-muse-label': '内网 Muse', 'p-muse-sub': '公司内网 · 免密钥',
+  'p-deepseek-label': 'DeepSeek API', 'p-deepseek-sub': '任何网络 · 自备密钥',
+  'p-internlm-label': '书生·端砚 InternLM', 'p-internlm-sub': '校内专属 · 自备密钥',
+  'p-custom-label': '自定义端点', 'p-custom-sub': '任意 OpenAI 兼容 API',
+  'env-good': '✓ 检测到公司内网——可用后端：',
+  'env-good-tail': '（免密钥）',
+  'env-info': 'ℹ 未在公司内网（A100 / Muse 不可达）。校外环境属正常现象：选择 DeepSeek 或 InternLM，并粘贴你自己的 API 密钥即可使用。',
+  'env-info2': '选择 <b>DeepSeek</b> 或 <b>InternLM</b> 并粘贴自己的密钥——控制台在任何有网络的地方都可用。',
+  'no-key-yet': 'no key yet — paste your key to use this backend',
+};
+let LANG = 'en';
+try { LANG = localStorage.getItem('mlg.lang') || 'en'; } catch (e) {}
+
+function applyI18n() {
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const v = I18N_ZH[el.dataset.i18n];
+    if (LANG === 'zh' && v !== undefined) el.innerHTML = v;
+    else if (el.dataset.origHtml !== undefined) el.innerHTML = el.dataset.origHtml;
+    else { el.dataset.origHtml = el.innerHTML; }
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    if (el.dataset.origPh === undefined) el.dataset.origPh = el.placeholder;
+    const v = I18N_ZH[el.dataset.i18nPh];
+    el.placeholder = (LANG === 'zh' && v !== undefined) ? v : el.dataset.origPh;
+  });
+  $('#lang-toggle').textContent = LANG === 'en' ? '中文' : 'English';
+  $('#collapse-input').textContent = document.body.classList.contains('input-collapsed') ? (LANG === 'zh' ? I18N_ZH.expand : 'Show config') : (LANG === 'zh' ? I18N_ZH.collapse : 'Hide config');
+  renderPresets();
+  renderEnvBanner();
+  renderStages();
+  if (S.callLog.length) renderMetrics();
+}
+
+const PRESET_I18N = { a100: 'p-a100', muse: 'p-muse', deepseek: 'p-deepseek', internlm: 'p-internlm', custom: 'p-custom' };
+
+/* =========================================================================
  * Init & events
  * ========================================================================= */
 function updateConnMode() {
@@ -2743,7 +3089,7 @@ function updateConnMode() {
 
 function switchTab(name) {
   document.querySelectorAll('#tabs .tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
-  ['annotations', 'review', 'statistics', 'report'].forEach(n =>
+  ['annotations', 'review', 'statistics', 'metrics', 'report'].forEach(n =>
     $('#pane-' + n).classList.toggle('hidden', n !== name));
 }
 
@@ -2809,9 +3155,28 @@ async function init() {
   $('#toggle-log').addEventListener('click', () => {
     const el = $('#log');
     el.classList.toggle('hidden');
-    $('#toggle-log').textContent = el.classList.contains('hidden') ? 'Show run log' : 'Hide run log';
+    $('#toggle-log').textContent = el.classList.contains('hidden')
+      ? (LANG === 'zh' ? I18N_ZH['show-log'] : 'Show run log')
+      : (LANG === 'zh' ? I18N_ZH['hide-log'] : 'Hide run log');
   });
   document.querySelectorAll('#tabs .tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+  $('#lang-toggle').addEventListener('click', () => {
+    LANG = LANG === 'en' ? 'zh' : 'en';
+    try { localStorage.setItem('mlg.lang', LANG); } catch (e) {}
+    applyI18n();
+  });
+  $('#collapse-input').addEventListener('click', () => {
+    document.body.classList.toggle('input-collapsed');
+    $('#collapse-input').textContent = document.body.classList.contains('input-collapsed')
+      ? (LANG === 'zh' ? I18N_ZH.expand : 'Show config')
+      : (LANG === 'zh' ? I18N_ZH.collapse : 'Hide config');
+  });
+  $('#fullscreen-tab').addEventListener('click', () => {
+    const active = document.querySelector('#tabs .tab.active');
+    if (active) openDataView(active.dataset.tab);
+  });
+  $('#node-modal-close').addEventListener('click', closeNodeModal);
+  $('#node-modal').addEventListener('click', e => { if (e.target === $('#node-modal')) closeNodeModal(); });
   $('#apply-decisions').addEventListener('click', () => {
     if (!S.pending.length) return;
     const decisions = collectDecisions();
@@ -2837,6 +3202,7 @@ async function init() {
 
   renderPresets();
   renderStages();
+  applyI18n();
 
   // detect the optional local server (web/server.py) — also works when the
   // page is opened as a local file (file://) with the server on :8765
