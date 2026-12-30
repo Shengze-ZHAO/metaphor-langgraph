@@ -204,6 +204,14 @@ body.input-collapsed .layout { grid-template-columns: 1fr; }
 
     <div id="env-banner" class="env-banner info hidden"></div>
 
+    <div id="proxy-banner" class="env-banner warnb hidden">
+      <div id="proxy-banner-text"></div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <button id="reprobe-button" class="button button-quiet" type="button">重新检测 / Re-probe</button>
+        <button id="copy-cmd-button" class="button button-quiet" type="button">复制启动命令 / Copy start command</button>
+      </div>
+    </div>
+
     <label data-i18n="llm-backend">LLM backend</label>
     <div class="presets" id="presets"></div>
 
@@ -312,7 +320,7 @@ body.input-collapsed .layout { grid-template-columns: 1fr; }
 
     <ul class="note-list">
       <li data-i18n="note1">Runs entirely in your browser. Corpus text is sent only to the LLM endpoint you configure; API keys stay in this browser's localStorage (if you opt in) and are never included in this page's source.</li>
-      <li data-i18n="note2">Company intranet: pick <b>Intranet A100</b> or <b>Intranet Muse</b> — no key needed. Elsewhere: pick <b>DeepSeek</b> or <b>InternLM</b> and paste your own key.</li>
+      <li data-i18n="note2">Company intranet: pick <b>Intranet Qwen</b> or <b>Intranet Muse</b> — no key needed. Elsewhere: pick <b>DeepSeek</b> or <b>InternLM</b> and paste your own key.</li>
       <li data-i18n="note3">Same prompts, schemas, majority-vote and reliability formulas as the CLI pipeline. Review &amp; checkpoint-resume across sessions is CLI-only.</li>
     </ul>
   </section>
@@ -1253,7 +1261,7 @@ function validateBatch(rawObj, batchPairs) {
  * ========================================================================= */
 const PRESETS = {
   a100: {
-    label: 'Intranet A100', sub: 'company network · no key',
+    label: 'Intranet Qwen', sub: 'company network · no key',
     baseUrl: 'http://192.168.0.194:8000', model: 'Qwen4-35B-A3B',
     keyPlaceholder: 'EMPTY (the intranet server has no auth)',
     keyHint: 'The intranet vLLM endpoint requires no real key — keep the placeholder "EMPTY".',
@@ -1298,6 +1306,7 @@ const S = {
     temperature: 0.2, genReport: 'yes', langOrder: 'auto' },
   keys: { a100: 'EMPTY', muse: 'EMPTY', deepseek: '', internlm: '', custom: '' },  // per-backend key store so switching presets never clobbers a saved key
   probe: {},                       // presetId -> {cls: ok|warn|bad, detail, models}
+  corsBlocked: new Set(),          // presetIds whose host is alive but CORS-blocked (needs the local proxy)
   server: { ok: false, base: '', parse: false, tokenizer: '' },
   useProxy: false,
   session: null, parseSource: '', batches: [],
@@ -1477,6 +1486,17 @@ async function tryDirect(url, headers) {
   } catch (e) { return null; }   // network / CORS failure
 }
 
+/* no-cors reachability probe: the fetch resolves with an opaque response when
+ * the host answers at the network level, and rejects only on DNS/connect
+ * failure. This is how we tell "CORS blocked but model alive" (very common
+ * with vLLM) apart from "the machine/service is actually down". */
+async function probeReachable(url) {
+  try {
+    await fetchTimeout(url, { mode: 'no-cors', cache: 'no-store' }, 6000);
+    return true;
+  } catch (e) { return false; }
+}
+
 async function proxyProbe(url, headers) {
   try {
     const r = await fetchTimeout((S.server.base || '') + '/api/probe', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1510,7 +1530,7 @@ async function detectServer(timeoutMs = 2000) {
 }
 
 function classifyProbe(r) {
-  if (!r) return { cls: 'bad', detail: 'unreachable (network/CORS)' };
+  if (!r) return { cls: 'bad', detail: 'no response (host unreachable)' };
   if (r.status === 200) {
     let models = [];
     try { const j = JSON.parse(r.body); models = (j.data || []).map(m => m.id || m.name).filter(Boolean); } catch (e) {}
@@ -1538,6 +1558,22 @@ async function probePreset(pid) {
   let r = await tryDirect(url, headers);
   if (!r && !S.server.ok) await detectServer();  // lazy re-detect: server may have started after page load
   if (!r && S.server.ok) r = await proxyProbe(url, headers);
+  if (!r) {
+    // CORS-mode failed everywhere. Use a no-cors probe to distinguish the two
+    // very different causes before showing any status:
+    //   host alive + CORS blocked  → orange "needs local proxy" (common with vLLM)
+    //   no network response at all → red "unreachable"
+    if (await probeReachable(url)) {
+      S.probe[pid] = { cls: 'warn', detail: LANG === 'zh'
+        ? '网络可达 · 浏览器直连被 CORS 拦截 — 需本地代理（启动 web/server.py 后点「重新检测」）'
+        : 'host reachable — CORS-blocked for browsers, needs the local proxy (start web/server.py, then re-probe)' };
+      S.corsBlocked.add(pid);
+      return;
+    }
+    S.corsBlocked.delete(pid);
+  } else {
+    S.corsBlocked.delete(pid);
+  }
   const res = classifyProbe(r);
   if (res.cls === 'warn' && /401|403/.test(res.detail) && !String(key).trim()) {
     res.detail = 'no key yet — paste your key to use this backend';
@@ -1571,7 +1607,7 @@ function renderHealth() {
     const sym = pr.cls === 'ok' ? '✓' : pr.cls === 'warn' ? '!' : '✗';
     return `<span class="${pr.cls}">${sym}</span>`;
   };
-  $('#health').innerHTML = `A100 ${mark('a100')} · Muse ${mark('muse')} · DeepSeek ${mark('deepseek')} · InternLM ${mark('internlm')}` +
+  $('#health').innerHTML = `Qwen ${mark('a100')} · Muse ${mark('muse')} · DeepSeek ${mark('deepseek')} · InternLM ${mark('internlm')}` +
     (S.server.ok ? ' · <span class="ok">local server ✓</span>' : '');
 }
 
@@ -1579,7 +1615,7 @@ function renderEnvBanner() {
   const el = $('#env-banner');
   el.classList.remove('hidden');
   const intranetIds = ['a100', 'muse'].filter(pid => S.probe[pid] && S.probe[pid].cls === 'ok');
-  const names = { a100: 'A100 (Qwen4-35B-A3B)', muse: 'Muse (muse-glimmer-1.5-30b)' };
+  const names = { a100: 'Qwen (A100 · Qwen4-35B-A3B)', muse: 'Muse (muse-glimmer-1.5-30b)' };
   const lines = [];
   if (intranetIds.length) {
     el.className = 'env-banner good';
@@ -1589,13 +1625,51 @@ function renderEnvBanner() {
   } else {
     el.className = 'env-banner info';
     lines.push(LANG === 'zh' ? I18N_ZH['env-info']
-      : 'ℹ Not on the company intranet (A100 / Muse unreachable). 校外环境属正常现象：选择 DeepSeek 或 InternLM，并粘贴你自己的 API 密钥即可使用。');
+      : 'ℹ Not on the company intranet (Qwen / Muse unreachable). 校外环境属正常现象：选择 DeepSeek 或 InternLM，并粘贴你自己的 API 密钥即可使用。');
     lines.push(LANG === 'zh' ? I18N_ZH['env-info2']
       : 'Pick <b>DeepSeek</b> or <b>InternLM</b> and paste your own API key — the console works anywhere with internet.');
   }
   const il = S.probe.internlm;
   if (il && /expired/i.test(il.detail || '')) lines.push(`⚠ InternLM: ${esc(il.detail)}.`);
   el.innerHTML = lines.join('<br>');
+}
+
+/* Orange guidance banner: some intranet models ARE reachable at the network
+ * level but browsers can't call them directly (vLLM sends no CORS headers).
+ * The fix is always the same: start the companion server, then re-probe. */
+function renderProxyBanner() {
+  const el = $('#proxy-banner');
+  const blocked = [...S.corsBlocked];
+  const needProxy = blocked.length && !S.server.ok;
+  if (!needProxy) { el.classList.add('hidden'); return; }
+  const names = { a100: 'Qwen', muse: 'Muse' };
+  const list = blocked.map(pid => names[pid] || pid).join(' / ');
+  $('#proxy-banner-text').innerHTML = LANG === 'zh'
+    ? `⚠ <b>${esc(list)}</b> 服务正常，但浏览器直连被 CORS 拦截（vLLM 不发送 CORS 头）。<b>这不是模型故障。</b>请在项目目录启动本地代理：<code>uv run python web/server.py</code>（或双击 <code>web\start-web.bat</code>），启动成功后点击下方「重新检测」即可自动恢复。`
+    : `⚠ <b>${esc(list)}</b> is alive, but browsers cannot call it directly (no CORS headers). <b>This is not an outage.</b> Start the local proxy in the project folder: <code>uv run python web/server.py</code> (or run <code>web\start-web.bat</code>), then click "Re-probe" below.`;
+  el.classList.remove('hidden');
+}
+
+async function reprobeAll() {
+  const btn = $('#reprobe-button');
+  btn.disabled = true; btn.textContent = '检测中… / probing…';
+  await detectServer(3000);
+  await probeAll();
+  btn.disabled = false; btn.textContent = '重新检测 / Re-probe';
+  if (S.server.ok) log('local proxy re-detected — intranet backends should be green now', 'ok');
+}
+
+function copyStartCommand() {
+  const cmd = 'uv run python web/server.py';
+  const done = () => log('start command copied: ' + cmd, 'ok');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cmd).then(done).catch(() => {});
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = cmd; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    ta.remove();
+  }
 }
 
 function selectPreset(pid) {
@@ -1629,7 +1703,7 @@ async function probeAll() {
     if (pid === 'custom') continue;
     await probePreset(pid);
   }
-  renderPresets(); renderHealth(); renderEnvBanner(); applyBackendFields();
+  renderPresets(); renderHealth(); renderEnvBanner(); renderProxyBanner(); applyBackendFields();
   const pr = S.probe[S.config.backend];
   $('#probe-status').textContent = pr ? pr.detail : '';
 }
@@ -2915,8 +2989,10 @@ async function startRun() {
   }
   const b = effBackend();
   if (!b.baseUrl || !b.model) { showErr('Configure an LLM backend first (base URL + model).'); return; }
-  if (/192\.168\.0\.194/.test(b.baseUrl) && !S.useProxy) {
-    showErr('The intranet A100 endpoint does not send CORS headers, so a direct browser call will fail.\nStart web/server.py (python web/server.py) and set Connection mode to "Via local proxy" — or keep "Auto" while the page is served by it.');
+  if (/192\.168\.0\.(194|213)/.test(b.baseUrl) && !S.useProxy) {
+    showErr(LANG === 'zh'
+      ? '内网模型（Qwen / Muse）不发送 CORS 头，浏览器直连必然失败——这不是模型故障。\n请先启动本地代理：在项目目录运行 "uv run python web/server.py"（或双击 web\\start-web.bat），然后点击「重新检测」。启动后连接方式保持「自动」即可。'
+      : 'The intranet endpoints (Qwen / Muse) do not send CORS headers, so a direct browser call will fail — this is not an outage.\nStart the local proxy first: "uv run python web/server.py" (or web\\start-web.bat), then click Re-probe. Keep Connection mode on "Auto".');
     return;
   }
   resetResults();
@@ -3164,7 +3240,7 @@ const I18N_ZH = {
   'stop': '停止',
   'clear': '清空结果',
   'note1': '全部在你的浏览器内运行。语料只会发送到你配置的 LLM 端点；密钥仅存于本机 localStorage（如你选择记住），绝不写入页面源码。',
-  'note2': '公司内网：选 <b>Intranet A100</b> 或 <b>Intranet Muse</b>——免密钥。校外：选 <b>DeepSeek</b> 或 <b>InternLM</b> 并粘贴自己的密钥。',
+  'note2': '公司内网：选 <b>内网 Qwen</b> 或 <b>内网 Muse</b>——免密钥。校外：选 <b>DeepSeek</b> 或 <b>InternLM</b> 并粘贴自己的密钥。',
   'note3': '提示词、数据模式、多数投票与信度公式与 CLI 流水线完全一致。跨会话的复核与断点续跑仅 CLI 支持。',
   'results-heading': '02 · 流水线结果',
   'empty-state': '配置后端、粘贴双语语料后点击"开始标注"。<br>LangGraph 流水线的每个阶段在此完整复现：解析 → 增强 → 标注 → 仲裁 → 统计 → 复核 → 报告。',
@@ -3186,14 +3262,14 @@ const I18N_ZH = {
   'export-run': '完整运行 (JSON)',
   'footer': '隐喻识别 LangGraph 网页控制台 · 全部在浏览器本地运行 · 语料仅发送给你选择的 LLM 端点',
   // preset cards & environment banner (rendered dynamically)
-  'p-a100-label': '内网 A100', 'p-a100-sub': '公司内网 · 免密钥',
+  'p-a100-label': '内网 Qwen', 'p-a100-sub': '公司内网 · 免密钥',
   'p-muse-label': '内网 Muse', 'p-muse-sub': '公司内网 · 免密钥',
   'p-deepseek-label': 'DeepSeek API', 'p-deepseek-sub': '任何网络 · 自备密钥',
   'p-internlm-label': '书生·端砚 InternLM', 'p-internlm-sub': '校内专属 · 自备密钥',
   'p-custom-label': '自定义端点', 'p-custom-sub': '任意 OpenAI 兼容 API',
   'env-good': '✓ 检测到公司内网——可用后端：',
   'env-good-tail': '（免密钥）',
-  'env-info': 'ℹ 未在公司内网（A100 / Muse 不可达）。校外环境属正常现象：选择 DeepSeek 或 InternLM，并粘贴你自己的 API 密钥即可使用。',
+  'env-info': 'ℹ 未在公司内网（Qwen / Muse 不可达）。校外环境属正常现象：选择 DeepSeek 或 InternLM，并粘贴你自己的 API 密钥即可使用。',
   'env-info2': '选择 <b>DeepSeek</b> 或 <b>InternLM</b> 并粘贴自己的密钥——控制台在任何有网络的地方都可用。',
   'no-key-yet': 'no key yet — paste your key to use this backend',
 };
@@ -3349,6 +3425,9 @@ async function init() {
   renderPresets();
   renderStages();
   applyI18n();
+
+  $('#reprobe-button').addEventListener('click', () => reprobeAll());
+  $('#copy-cmd-button').addEventListener('click', () => copyStartCommand());
 
   // detect the optional local server (web/server.py) — also works when the
   // page is opened as a local file (file://) with the server on :8765
