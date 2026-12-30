@@ -185,6 +185,10 @@ sys.path.insert(0, str(ROOT / "src"))
 PARSE_READY = False
 PARSE_ERROR = ""
 try:
+    # jieba is imported lazily *inside* parse_input at call time, so a missing
+    # jieba would only blow up on the first /api/parse request. Probe it here
+    # so /health reports the truth before any request is made.
+    import jieba  # noqa: F401
     from metaphor_langgraph.deterministic.parse_input import (  # noqa: F401
         build_session, parse_interleaved_txt,
     )

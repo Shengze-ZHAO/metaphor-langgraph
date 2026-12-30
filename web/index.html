@@ -903,26 +903,93 @@ function detectInterleaved(lines) {
 
 function parseInterleavedText(text, orderHint) {
   const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
-  let det = detectInterleaved(lines);
-  if (!det.ok) {
-    const err = new Error('The text is not in standard interleaved zh/en line format.\n' +
-      'Each Chinese sentence must be immediately followed by its English translation (one pair per two lines).');
-    err.parseError = true;
-    throw err;
-  }
-  const order = orderHint && orderHint !== 'auto' ? orderHint : det.order;
-  const pairs = [];
-  let buf = [];
-  for (const ln of lines) {
-    const s = ln.trim();
-    if (!s) continue;
-    buf.push(s);
-    if (buf.length === 2) {
-      const zh = order === 'zh-en' ? buf[0] : buf[1];
-      const en = order === 'zh-en' ? buf[1] : buf[0];
-      pairs.push({ zh, en });
-      buf = [];
+  const nonEmpty = lines.map(s => s.trim()).filter(Boolean);
+  const hint = orderHint && orderHint !== 'auto' ? orderHint : null;
+  // 1) strict interleave: each consecutive non-empty line alternates zh/en.
+  //    Works for auto and for an explicit hint (hint decides zh/en roles).
+  const det = detectInterleaved(nonEmpty);
+  if (det.ok) {
+    const ord = hint || det.order;
+    const pairs = [];
+    for (let i = 0; i + 1 < nonEmpty.length; i += 2) {
+      pairs.push(ord === 'zh-en' ? { zh: nonEmpty[i], en: nonEmpty[i + 1] } : { zh: nonEmpty[i + 1], en: nonEmpty[i] });
     }
+    return pairs;
+  }
+  // 2) lenient A — mixed single lines: "中文句子 The English sentence."
+  //    split each line at the zh→en script boundary.
+  const mixedPairs = tryMixedLineSplit(nonEmpty);
+  if (mixedPairs.length) return mixedPairs;
+  // 3) lenient B — block pairing: consecutive zh lines merge into a zh block,
+  //    consecutive en lines into an en block, blocks pair in order. Language
+  //    is detected per line by script content (an explicit hint only matters
+  //    for the strict per-line path above).
+  const blockPairs = tryBlockPairing(nonEmpty);
+  if (blockPairs.length) return blockPairs;
+  // 4) explicit hint with odd/awkward layout — plain two-by-two, drop a lone
+  //    trailing line (still far better than failing the whole corpus).
+  if (hint && nonEmpty.length >= 2) {
+    const pairs = [];
+    for (let i = 0; i + 1 < nonEmpty.length; i += 2) {
+      pairs.push(hint === 'zh-en' ? { zh: nonEmpty[i], en: nonEmpty[i + 1] } : { zh: nonEmpty[i + 1], en: nonEmpty[i] });
+    }
+    return pairs;
+  }
+  // 5) nothing worked — bilingual diagnostic so the fix is obvious.
+  const zhN = nonEmpty.filter(s => isMostlyZh(s)).length;
+  const enN = nonEmpty.length - zhN;
+  const err = new Error(
+    '语料解析失败 / Corpus parse failed — the text does not look like alternating Chinese/English lines.\n' +
+    `检测到 ${nonEmpty.length} 行（中文 ${zhN} 行 / 英文 ${enN} 行），无法按“一句中文 + 一句英文”配对。\n` +
+    '期望格式 / Expected format:\n' +
+    '  中文第一句\n  English translation of sentence 1\n  中文第二句\n  English translation of sentence 2\n' +
+    '（空行会被忽略；或在左侧 Language order 中显式选择 zh-en / en-zh）');
+  err.parseError = true;
+  throw err;
+}
+
+/* Lenient strategy A: split lines that mix a Chinese sentence followed by an
+ * English sentence ("中文 The English.") at the script boundary.
+ * Returns pairs, or [] if any line does not split cleanly. */
+function tryMixedLineSplit(nonEmpty) {
+  if (!nonEmpty.length) return [];
+  const pairs = [];
+  for (const s of nonEmpty) {
+    // boundary = last CJK char, with pure-latin text after it
+    let lastCjk = -1;
+    for (let i = 0; i < s.length; i++) { if (CJK_RE.test(s[i])) lastCjk = i; }
+    const tail = lastCjk >= 0 ? s.slice(lastCjk + 1).trim() : '';
+    if (lastCjk >= 0 && tail && /[A-Za-z]{3,}/.test(tail) && !CJK_RE.test(tail)) {
+      pairs.push({ zh: s.slice(0, lastCjk + 1).trim(), en: tail });
+    } else {
+      return []; // any un-splittable line disqualifies this strategy
+    }
+  }
+  return pairs;
+}
+
+/* Lenient strategy B: merge consecutive same-language lines into blocks and
+ * pair zh-block[i] with en-block[i]. Requires equal block counts, strict
+ * zh/en alternation and ≥1 pair. Language is detected per line by script
+ * content, so this works the same for auto and explicit hints. */
+function tryBlockPairing(nonEmpty) {
+  if (!nonEmpty.length) return [];
+  const blocks = [];   // { lang: 'zh'|'en', lines: [...] }
+  for (const s of nonEmpty) {
+    const lang = isMostlyZh(s) ? 'zh' : 'en';
+    const last = blocks[blocks.length - 1];
+    if (last && last.lang === lang) last.lines.push(s);
+    else blocks.push({ lang, lines: [s] });
+  }
+  const zhBlocks = blocks.filter(b => b.lang === 'zh');
+  const enBlocks = blocks.filter(b => b.lang === 'en');
+  if (!zhBlocks.length || !enBlocks.length || zhBlocks.length !== enBlocks.length) return [];
+  for (let i = 1; i < blocks.length; i++) if (blocks[i].lang === blocks[i - 1].lang) return [];
+  const pairs = [];
+  for (let i = 0; i < blocks.length; i += 2) {
+    const a = blocks[i], b = blocks[i + 1];
+    const zh = a.lang === 'zh' ? a : b, en = a.lang === 'zh' ? b : a;
+    pairs.push({ zh: zh.lines.join(' '), en: en.lines.join(' ') });
   }
   return pairs;
 }
@@ -1046,6 +1113,17 @@ const VALID_DOMAINS = new Set('ABCEFGHIKLMNOPQSTUVWXYZ'.split(''));
 
 function extractJsonObject(text) {
   if (!text) return null;
+  const direct = extractJsonObjectStrict(text);
+  if (direct) return direct;
+  // Lenient repair for common LLM JSON slips: real newlines inside strings,
+  // trailing commas, smart quotes. Try a progressively more aggressive repair.
+  for (const repaired of repairJsonCandidates(text)) {
+    try { const j = JSON.parse(repaired); if (j && typeof j === 'object') return j; } catch (e) {}
+  }
+  return null;
+}
+
+function extractJsonObjectStrict(text) {
   const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   if (fence) text = fence[1];
   const start = text.indexOf('{');
@@ -1061,6 +1139,43 @@ function extractJsonObject(text) {
     }
   }
   return null;
+}
+
+/* Generate repaired JSON candidates (string-state aware):
+ * 1. escape real control characters inside string literals
+ * 2. drop trailing commas before } or ]
+ * 3. replace smart quotes with straight quotes */
+function repairJsonCandidates(text) {
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fence) text = fence[1];
+  const start = text.indexOf('{');
+  if (start < 0) return [];
+  let body = text.slice(start);
+  // trim to the last plausible closing brace (handles truncation mid-array)
+  const lastBrace = body.lastIndexOf('}');
+  if (lastBrace >= 0) body = body.slice(0, lastBrace + 1);
+  const out = [];
+  // pass 1: escape control chars inside strings
+  let esc = '', inStr = false;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (inStr) {
+      if (c === '\\') { esc += c + (body[i + 1] ?? ''); i++; continue; }
+      if (c === '"') { inStr = false; esc += c; continue; }
+      if (c === '\n') { esc += '\\n'; continue; }
+      if (c === '\r') { esc += '\\r'; continue; }
+      if (c === '\t') { esc += '\\t'; continue; }
+      esc += c;
+    } else {
+      if (c === '"') inStr = true;
+      esc += c;
+    }
+  }
+  out.push(esc);
+  // pass 2: on top of pass 1, drop trailing commas + fix smart quotes
+  let clean = esc.replace(/,(\s*[}\]])/g, '$1').replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'");
+  out.push(clean);
+  return out;
 }
 
 function wordInTokens(word, tokens, lang) {
@@ -1647,11 +1762,16 @@ async function annotationWorker(task) {
     if (S.stopFlag) break;
     try {
       const msgs = buildMessages(nodeId, role, { judge_name: judgeName, batch: items }, PROTO);
+      if (attempt > 1) {
+        // the previous output was not usable JSON — push a stronger constraint
+        msgs.push({ role: 'user', content: 'Your previous reply could not be parsed as JSON. Reply with ONE valid JSON object only (no markdown fences, no commentary, escape all newlines inside string values). Start with { and end with }.' });
+      }
       const { text, usage } = await chatCall({ messages: msgs, maxTokens: 16384, temperature: Number(S.config.temperature) || 0.2, node: role });
       addUsage(usage, ts);
       const obj = extractJsonObject(text);
       if (!obj) {
-        log(`[retry] ${role} batch ${batchIdx}: attempt ${attempt} output not parseable as JSON`, 'err');
+        lastErr = new Error('output not parseable as JSON — model replied: ' + String(text || '').replace(/\s+/g, ' ').slice(0, 120));
+        log(`[retry] ${role} batch ${batchIdx}: attempt ${attempt} 输出无法解析为 JSON / not parseable — model said: ` + String(text || '').replace(/\s+/g, ' ').slice(0, 120), 'err');
         continue;
       }
       anns = validateBatch(obj, tokenMap);
@@ -1664,11 +1784,13 @@ async function annotationWorker(task) {
     }
   }
   const rec = { batch_idx: batchIdx, role, attempt, n: anns.length, annotations: anns };
+  if (!parsed && !lastErr) lastErr = new Error('no output');
   if (!parsed && lastErr) rec.error = String(lastErr.message || lastErr).slice(0, 500);
   S.rawRecords.push(rec);
   ts.status = parsed ? 'done' : 'error';
   ts.n = anns.length; ts.attempt = attempt; ts.error = rec.error;
   log(`[annotate] ${role} · batch ${batchIdx} → ${anns.length} annotation(s) (attempt ${attempt})`, parsed ? 'ok' : 'err');
+  if (!parsed) log(`[hint] 任务 ${role} batch ${batchIdx} 未能产生有效 JSON（已重试 ${MAX_ATTEMPTS} 次）。常见原因：模型输出被截断或格式漂移。可尝试：调小 Batch size、降低 Temperature，或换用其他后端。/ Failed after ${MAX_ATTEMPTS} attempts — try a smaller batch size or another backend.`, 'err');
   {
     const io = S.nodeIO.annotate || { input: '', output: '', sub: [] };
     if (!io.sub) io.sub = [];
@@ -1838,7 +1960,9 @@ function adjudicate() {
         fleiss_kappa: '-', fleiss_interpretation: 'n/a (no items)',
         gwet_ac1: '-', gwet_interpretation: 'n/a (no items)',
         cohen_kappa: {}, category_skew: 0,
-        note: 'No valid items were produced by the three judges — check the run log for JSON parse or validation errors.' };
+        note: LANG === 'zh'
+          ? '三个评审节点没有产生任何有效条目 — 请查看运行日志中的 JSON 解析或校验错误（常见原因：模型输出被截断、语料为空或格式问题）。'
+          : 'No valid items were produced by the three judges — check the run log for JSON parse or validation errors.' };
       log('[adjudicate] no valid items produced by the three judges', 'err');
     } else {
       const rows = [...index.values()].map(v => v.map(a => a ? normalizeLabel(a.mipvu_label) : 'non-MRW'));
@@ -2708,10 +2832,22 @@ async function parseCorpus(showErrors = true) {
   perr.classList.add('hidden');
   if (!text.trim()) return false;
   try {
+    let serverError = '';
     if (S.server.ok && S.server.parse) {
-      const r = await fetchTimeout((S.server.base || '') + '/api/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, lang_order: S.config.langOrder === 'auto' ? null : S.config.langOrder }) }, 120000);
-      const j = await r.json();
+      const call = async () => {
+        const r = await fetchTimeout((S.server.base || '') + '/api/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, lang_order: S.config.langOrder === 'auto' ? null : S.config.langOrder }) }, 120000);
+        return r.json();
+      };
+      let j = null;
+      try {
+        j = await call();
+      } catch (netErr) {
+        // the local server may have died after page load — re-detect once, retry once
+        const alive = await detectServer(3000);
+        if (alive && S.server.parse) j = await call();
+        else serverError = String(netErr.message || netErr);
+      }
       if (j && j.available) {
         S.session = j.session;
         S.session.pairs.forEach(p => {
@@ -2719,11 +2855,13 @@ async function parseCorpus(showErrors = true) {
           p.en.cands = p.en.cands || (p.en.tokens || []).filter(t => t.is_candidate).map(t => t.word);
         });
         S.parseSource = 'local server (jieba + domain lexicon)';
+      } else if (j && j.error) {
+        serverError = String(j.error).slice(0, 300);
       }
     }
     if (!S.session) {
       S.session = buildLocalSession(text, S.config.langOrder, 'web console paste (browser-only tokenization)');
-      S.parseSource = 'browser-only approximation';
+      S.parseSource = 'browser-only approximation' + (serverError ? ' (local server tokenizer unavailable: ' + serverError + ')' : '');
     }
     const limit = Number(S.config.limit) || 0;
     const evaluated = limit > 0 ? S.session.pairs.slice(0, limit) : S.session.pairs;
@@ -2741,7 +2879,10 @@ async function parseCorpus(showErrors = true) {
     if (!S.running) { stage('parse', 'done'); stage('enrich', 'done'); }
     return true;
   } catch (e) {
-    if (showErrors) { perr.textContent = 'Parse error: ' + e.message; perr.classList.remove('hidden'); }
+    if (showErrors) {
+      perr.textContent = (LANG === 'zh' ? '语料解析失败 / ' : '') + 'Parse error: ' + e.message;
+      perr.classList.remove('hidden');
+    }
     return false;
   }
 }
@@ -2766,7 +2907,12 @@ function resetResults() {
 async function startRun() {
   if (S.running) return;
   const ok = await parseCorpus(true);
-  if (!ok || !S.session || !S.session.pairs.length) { showErr('Parse a corpus first — paste bilingual text or click "Load example".'); return; }
+  if (!ok || !S.session || !S.session.pairs.length) {
+    showErr(LANG === 'zh'
+      ? '请先准备语料：在左侧输入框粘贴“一句中文 + 一句英文”交替的双语文本，或点击 “Load example” 载入示例。'
+      : 'Parse a corpus first — paste bilingual text or click "Load example".');
+    return;
+  }
   const b = effBackend();
   if (!b.baseUrl || !b.model) { showErr('Configure an LLM backend first (base URL + model).'); return; }
   if (/192\.168\.0\.194/.test(b.baseUrl) && !S.useProxy) {
