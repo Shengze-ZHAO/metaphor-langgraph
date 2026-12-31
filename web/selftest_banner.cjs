@@ -103,7 +103,7 @@ const P = s => vm.runInContext(s, sandbox);
   await P(`probeAll()`);
   const pr = P(`S.probe.a100`);
   ok(pr && pr.cls === 'warn', 'a100 = warn (not red) when host alive but CORS-blocked');
-  ok(/网络可达|needs the local proxy/i.test(pr.detail), 'a100 detail mentions proxy requirement: ' + (pr && pr.detail));
+  ok(/start-console-nocors\.bat|local proxy|本地代理/i.test(pr.detail), 'a100 detail offers the nocors launcher / proxy fallback: ' + (pr && pr.detail));
   ok(P(`S.corsBlocked.has('a100')`) === true, 'corsBlocked tracks a100');
   P(`renderProxyBanner()`);
   const banner = $('#proxy-banner');

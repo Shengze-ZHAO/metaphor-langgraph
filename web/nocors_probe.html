@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>probing…</title></head>
+<body>
+<pre id="out">probing…</pre>
+<script>
+(async () => {
+  const url = 'http://192.168.0.194:8000/v1/models';
+  try {
+    const r = await fetch(url, { headers: { Authorization: 'Bearer EMPTY' } });
+    const j = await r.json();
+    const ids = (j.data || []).map(m => m.id).join(', ');
+    document.title = 'CORS-OK [' + ids + ']';
+    document.getElementById('out').textContent = 'CORS-OK models: ' + ids;
+  } catch (e) {
+    document.title = 'CORS-BLOCKED ' + e.message;
+    document.getElementById('out').textContent = 'CORS-BLOCKED: ' + e.message;
+  }
+})();
+</script>
+</body>
+</html>

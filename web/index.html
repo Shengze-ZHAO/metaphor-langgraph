@@ -1328,7 +1328,7 @@ const PRESETS = {
     baseUrl: 'http://192.168.0.194:8000', model: 'Qwen4-35B-A3B',
     keyPlaceholder: 'EMPTY (the intranet server has no auth)',
     keyHint: 'The intranet vLLM endpoint requires no real key — keep the placeholder "EMPTY".',
-    hint: 'Reachable only on the company network. The vLLM server does not emit CORS headers, so use the local-proxy connection mode (start web/server.py). Thinking mode is switched off automatically. A trailing /v1 is appended automatically when missing.',
+    hint: 'Reachable only on the company network. The vLLM CORS allowlist does not include ordinary pages — run web\\start-console-nocors.bat once (opens the console in an isolated browser profile with direct access, no proxy needed), or start web/server.py as a fallback. Thinking mode is switched off automatically. A trailing /v1 is appended automatically when missing.',
     extraBody: { chat_template_kwargs: { enable_thinking: false } },
   },
   muse: {
@@ -1336,7 +1336,7 @@ const PRESETS = {
     baseUrl: 'http://192.168.0.213:8000', model: 'muse-glimmer-1.5-30b',
     keyPlaceholder: 'EMPTY (the intranet server has no auth)',
     keyHint: 'The intranet endpoint requires no real key — keep the placeholder "EMPTY".',
-    hint: 'Second company model server (muse-glimmer-1.5-30b). Reachable only on the company network — use the local-proxy connection mode. A trailing /v1 is appended automatically when missing.',
+    hint: 'Second company model server (muse-glimmer-1.5-30b). Reachable only on the company network — use web\\start-console-nocors.bat for direct access (no proxy), or start web/server.py. A trailing /v1 is appended automatically when missing.',
   },
   deepseek: {
     label: 'DeepSeek API', sub: 'works anywhere · your key',
@@ -1639,8 +1639,8 @@ async function probePreset(pid) {
     //   no network response at all → red "unreachable"
     if (await probeReachable(url)) {
       S.probe[pid] = { cls: 'warn', detail: LANG === 'zh'
-        ? '网络可达 · 浏览器直连被 CORS 拦截 — 需本地代理（启动 web/server.py 后点「重新检测」）'
-        : 'host reachable — CORS-blocked for browsers, needs the local proxy (start web/server.py, then re-probe)' };
+        ? '网络可达 · 浏览器直连被 CORS 拦截 — 双击 web\\start-console-nocors.bat 即可免代理直连（备选：启动 web/server.py）'
+        : 'host reachable — CORS-blocked here. Run web\\start-console-nocors.bat once for direct access (fallback: start web/server.py), then re-probe' };
       S.corsBlocked.add(pid);
       return;
     }
@@ -1719,8 +1719,12 @@ function renderProxyBanner() {
   const names = { a100: 'Qwen', muse: 'Muse' };
   const list = blocked.map(pid => names[pid] || pid).join(' / ');
   $('#proxy-banner-text').innerHTML = LANG === 'zh'
-    ? `⚠ <b>${esc(list)}</b> 服务正常，但浏览器直连被 CORS 拦截（vLLM 不发送 CORS 头）。<b>这不是模型故障。</b>请在项目目录启动本地代理：<code>uv run python web/server.py</code>（或双击 <code>web\start-web.bat</code>），启动成功后点击下方「重新检测」即可自动恢复。`
-    : `⚠ <b>${esc(list)}</b> is alive, but browsers cannot call it directly (no CORS headers). <b>This is not an outage.</b> Start the local proxy in the project folder: <code>uv run python web/server.py</code> (or run <code>web\start-web.bat</code>), then click "Re-probe" below.`;
+    ? `⚠ <b>${esc(list)}</b> 服务正常，但当前页面被 CORS 拦截。<b>这不是模型故障。</b>两种解决办法任选：<br>` +
+      `① <b>推荐</b>：双击项目目录的 <code>web\\start-console-nocors.bat</code> —— 在免 CORS 隔离窗口中打开本页，内网模型直接连，无需任何后台进程；<br>` +
+      `② 备选：启动本地代理 <code>uv run python web/server.py</code>（额外收益：jieba 精确分词），启动后点「重新检测」即可恢复。`
+    : `⚠ <b>${esc(list)}</b> is alive, but this page is CORS-blocked. <b>This is not an outage.</b> Two fixes, pick either:<br>` +
+      `① <b>Recommended</b>: double-click <code>web\\start-console-nocors.bat</code> — it reopens this console in an isolated browser profile with direct intranet access, no background process needed;<br>` +
+      `② Fallback: start the local proxy <code>uv run python web/server.py</code> (also enables exact jieba tokenization), then click "Re-probe".`;
   el.classList.remove('hidden');
 }
 
@@ -1816,7 +1820,7 @@ function apiError(status, bodyText) {
   if (status === 401) msg += '\nHint: authentication failed — check the API key for the selected backend.';
   if (status === 403) msg += '\nHint: the key may lack permission, or the gateway rejected the request.';
   if (status === 429) msg += '\nHint: rate limited — lower "Concurrent tasks" (e.g. 1–2) and retry.';
-  if (status === 0 || /Failed to fetch/i.test(msg)) msg += '\nHint: direct browser calls may be blocked by CORS or the network. Start web/server.py and use the local-proxy connection mode.';
+  if (status === 0 || /Failed to fetch/i.test(msg)) msg += '\nHint: direct browser calls may be blocked by CORS or the network. Run web\\start-console-nocors.bat (direct access, no proxy), or start web/server.py and use the local-proxy connection mode.';
   const err = new Error(msg);
   err.api = true;
   return err;
@@ -3114,11 +3118,19 @@ async function startRun() {
   }
   const b = effBackend();
   if (!b.baseUrl || !b.model) { showErr('Configure an LLM backend first (base URL + model).'); return; }
-  if (/192\.168\.0\.(194|213)/.test(b.baseUrl) && !S.useProxy) {
-    showErr(LANG === 'zh'
-      ? '内网模型（Qwen / Muse）不发送 CORS 头，浏览器直连必然失败——这不是模型故障。\n请先启动本地代理：在项目目录运行 "uv run python web/server.py"（或双击 web\\start-web.bat），然后点击「重新检测」。启动后连接方式保持「自动」即可。'
-      : 'The intranet endpoints (Qwen / Muse) do not send CORS headers, so a direct browser call will fail — this is not an outage.\nStart the local proxy first: "uv run python web/server.py" (or web\\start-web.bat), then click Re-probe. Keep Connection mode on "Auto".');
-    return;
+  // Intranet guard — decided by the live probe result, not the URL: in a
+  // CORS-free browser profile (start-console-nocors.bat) the probe succeeds
+  // and direct calls work, so no interception; only when the probe says
+  // "alive but CORS-blocked" AND no proxy is available do we stop the run.
+  if (!S.useProxy && S.probe[S.config.backend] && S.probe[S.config.backend].cls === 'warn' && /CORS/i.test(S.probe[S.config.backend].detail || '')) {
+    await probePreset(S.config.backend);   // refresh — the user may have just switched to the nocors window
+    const pr = S.probe[S.config.backend];
+    if (pr.cls === 'warn' && /CORS/i.test(pr.detail || '')) {
+      showErr(LANG === 'zh'
+        ? '内网模型服务正常，但当前页面被 CORS 拦截——这不是模型故障。\n解决办法（二选一）：\n① 推荐：双击项目目录的 web\\start-console-nocors.bat，在免 CORS 窗口中打开本页即可直连（无需任何后台进程）；\n② 备选：启动本地代理 "uv run python web/server.py"（或双击 web\\start-web.bat），然后点「重新检测」。'
+        : 'The intranet model is alive, but this page is CORS-blocked — this is not an outage.\nFix (pick either):\n1) Recommended: double-click web\\start-console-nocors.bat to reopen the console with direct access (no background process);\n2) Fallback: start the proxy "uv run python web/server.py" (or web\\start-web.bat), then click Re-probe.');
+      return;
+    }
   }
   resetResults();
   S.running = true; S.stopFlag = false; S.lastError = '';
