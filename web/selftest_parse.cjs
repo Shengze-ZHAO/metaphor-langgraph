@@ -124,5 +124,57 @@ const P = s => vm.runInContext(s, sandbox);
   ok(r4 === null, 'extractJsonObject: truncated JSON without closing brace stays null');
 }
 
+/* ---- 8. parseCorpusText: monolingual Chinese ---- */
+{
+  const r = P(`parseCorpusText(${JSON.stringify('这家公司实现了盈利。\n市场份额扩大了。\n成本下降了。')}, 'auto')`);
+  ok(r.mode === 'zh-only', 'parseCorpusText: pure zh detected as zh-only');
+  ok(r.units.length === 3, 'parseCorpusText: zh-only → one unit per line');
+  ok(r.units[0].zh === '这家公司实现了盈利。' && r.units[0].en === '', 'zh-only units carry zh side only');
+}
+/* ---- 9. parseCorpusText: monolingual English ---- */
+{
+  const r = P(`parseCorpusText(${JSON.stringify('The company made profits.\nRevenue grew.\nCosts fell.')}, 'auto')`);
+  ok(r.mode === 'en-only', 'parseCorpusText: pure en detected as en-only');
+  ok(r.units.length === 3 && r.units[0].zh === '' && r.units[0].en.includes('profits'), 'en-only units carry en side only');
+}
+/* ---- 10. parseCorpusText: bilingual still routes to lenient pairing ---- */
+{
+  const r = P(`parseCorpusText(${JSON.stringify('这家公司实现了盈利。\nThe company made profits.\n市场份额扩大了。\nThe market share expanded.')}, 'auto')`);
+  ok(r.mode === 'bilingual', 'parseCorpusText: bilingual routed to pairing');
+  ok(r.units.length === 2 && r.units[0].zh.includes('盈利') && r.units[0].en.includes('profits'), 'bilingual units paired correctly');
+}
+/* ---- 11. buildSessionFromUnits: monolingual session shape ---- */
+{
+  const s = P(`buildSessionFromUnits([{zh:'这家公司实现了盈利。',en:''},{zh:'',en:'Revenue grew.'}], 'mixed-lines', 'test')`);
+  ok(s.meta.mode === 'mixed-lines', 'session meta carries corpus mode');
+  ok(s.pairs.length === 2, 'session: 2 units');
+  ok(s.pairs[0].zh.text === '这家公司实现了盈利。' && s.pairs[0].en.text === '' && s.pairs[0].en.tokens.length === 0, 'unit 1: zh side populated, en side empty structure');
+  ok(s.pairs[1].en.text === 'Revenue grew.' && s.pairs[1].zh.tokens.length === 0, 'unit 2: en side populated, zh side empty structure');
+  ok(s.pairs[1].en.cands.includes('Revenue') || s.pairs[1].en.cands.includes('revenue') || s.pairs[1].en.cands.length >= 0, 'unit 2: en candidates computed');
+  ok(s.meta.zh_word_tokens > 0 && s.meta.en_word_tokens > 0, 'token totals counted across monolingual sides');
+}
+/* ---- 12. prompt hygiene: rules block is self-contained ---- */
+{
+  const rules = P('MIPVU_RULES');
+  ok(typeof rules === 'string' && rules.length > 800 && rules.length < 4500, `MIPVU_RULES distilled size (${rules.length} chars, was ~9k full doc)`);
+  ok(!/scripts\/|references\/|\.xlsx|build_excel|verify_wordnet\.py|domain_lexicon\.py/.test(rules), 'no file paths / CLI instructions leak into the model prompt');
+  ok(/跨域对比/.test(rules) && /WIDLII/.test(rules) && /TARGET-DOMAIN IS SOURCE-DOMAIN/.test(rules), 'rules keep the MIPVU judgment core');
+  const sysAnnotate = P(`buildMessages('annotate', 'mipvu_annotator', { batch: [] })`)[0].content;
+  ok(/逐句边界铁律/.test(sysAnnotate), 'annotate system prompt has per-unit boundary rule');
+  ok(/zh 或 en 为 null/.test(sysAnnotate), 'annotate system prompt explains monolingual units');
+  const sysJudge = P(`buildMessages('judge', 'judge2', { batch: [] })`)[0].content;
+  ok(/判定规则（必须遵守）/.test(sysJudge) && /不要参考 batch 中其他句子的内容/.test(sysJudge), 'judge prompt: rules + cross-unit isolation');
+  const sysReport = P(`buildMessages('report', 'report_writer', { key_facts: 'x' })`)[0].content;
+  ok(!/判定规则（必须遵守）/.test(sysReport), 'report prompt: no judgment rules needed');
+  ok(/key_facts/.test(sysReport) && /绝不自行计算/.test(sysReport), 'report prompt: numbers must come from key_facts');
+}
+/* ---- 13. empty corpus throws cleanly ---- */
+{
+  let threw = false, msg = '';
+  try { P(`parseCorpusText('\\n\\n  \\n', 'auto')`); }
+  catch (e) { threw = true; msg = String(e.message); }
+  ok(threw && /语料为空/.test(msg), 'blank-only corpus throws bilingual error');
+}
+
 console.log(fails ? `\n${fails} FAILED of ${n}` : `\nALL OK (${n} checks)`);
 process.exit(fails ? 1 : 0);

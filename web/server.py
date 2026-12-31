@@ -211,6 +211,20 @@ def repo_parse(text: str, lang_order=None) -> dict:
             pass
 
 
+def repo_parse_pairs(pairs: list) -> dict:
+    """Tokenize units already split by the browser (lenient/monolingual aware).
+
+    The frontend owns corpus segmentation and boundary detection; this endpoint
+    only contributes exact jieba tokenization. Either side of a unit may be
+    empty (monolingual text) — build_session handles empty sides gracefully.
+    """
+    clean = [{"zh": str(p.get("zh") or ""), "en": str(p.get("en") or "")}
+             for p in (pairs or []) if isinstance(p, dict)]
+    if not clean:
+        raise ValueError("pairs is empty")
+    return build_session(clean, "web console paste (server jieba)")
+
+
 def relay(url: str, headers: dict, payload=None, timeout: int = 600):
     """Forward the request; return (status, content-type, file-like response).
 
@@ -311,7 +325,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json({"available": False, "error": PARSE_ERROR})
                 return
             try:
-                session = repo_parse(body.get("text", ""), body.get("lang_order"))
+                if isinstance(body.get("pairs"), list):
+                    # units pre-split by the browser (monolingual / lenient aware)
+                    session = repo_parse_pairs(body["pairs"])
+                else:
+                    session = repo_parse(body.get("text", ""), body.get("lang_order"))
                 self._send_json({"available": True, "session": session})
             except SystemExit as e:  # parse_interleaved_txt raises SystemExit on bad format
                 self._send_json({"available": False, "error": str(e)})

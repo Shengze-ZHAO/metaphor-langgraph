@@ -262,8 +262,9 @@ body.input-collapsed .layout { grid-template-columns: 1fr; }
     </div>
     <div class="row3">
       <div>
-        <label for="batch-size" data-i18n="pairs-batch">Pairs / batch</label>
-        <input id="batch-size" type="number" min="1" max="20" step="1" value="8">
+        <label for="batch-size" data-i18n="pairs-batch">Units / batch</label>
+        <input id="batch-size" type="number" min="1" max="20" step="1" value="1">
+        <p class="hint" data-i18n="pairs-batch-hint">1 = 每句独立调用（隔离上下文噪声，推荐）。并发数由下方 Concurrency 控制，句子仍会并行跑。</p>
       </div>
       <div>
         <label for="concurrency" data-i18n="concurrency">Concurrent tasks</label>
@@ -303,7 +304,7 @@ body.input-collapsed .layout { grid-template-columns: 1fr; }
 
     <h3 data-i18n="corpus">Corpus</h3>
     <label for="corpus-text" data-i18n="corpus-label">Bilingual text (alternating zh / en lines)</label>
-    <textarea id="corpus-text" spellcheck="false" data-i18n-ph="corpus-ph" placeholder="Paste your corpus: one Chinese sentence, then its English translation, one pair per two lines. Blank lines are ignored."></textarea>
+    <textarea id="corpus-text" spellcheck="false" data-i18n-ph="corpus-ph" placeholder="Paste your corpus: bilingual interleaved (zh line + en line), OR pure Chinese / pure English (one sentence per line). Blank lines are ignored; each line becomes an independent unit."></textarea>
     <div class="file-upload">
       <label for="corpus-file" class="file-button" data-i18n="choose-file">Choose a .txt file</label>
       <input id="corpus-file" class="file-input" type="file" accept=".txt,.md">
@@ -616,7 +617,26 @@ MIPVU 规范要求标注者间信度检验（论文方法节通常需报告 kapp
 /* =========================================================================
  * Embedded data (mirrors src/metaphor_langgraph/deterministic/domain_lexicon.py)
  * ========================================================================= */
-const PROTO = document.getElementById('mipvu-protocol').textContent.trim();
+/* The full protocol above is kept as a human-readable reference only.
+ * What the MODEL receives is this distilled rules block — no navigation
+ * tables, no CLI/Excel instructions, no file-path references (the model
+ * cannot read files; path hints in prompts are pure noise and injection
+ * surface). Statistics (resonance, mLFR, density, kappa) are computed in
+ * code, so those protocol sections are not sent either. */
+const MIPVU_RULES =
+  `【五步程序】对每个候选词：1 通读本句语境 → 2 确定语境义 → 3 确定基本义（更具体、更古老、更常用：body>behavior、concrete>abstract；汉语参考“具体义/本义优先”，如“山”=自然山体、“吃”=进食）→ 4 跨域对比：语境义能否经基本义的跨域映射理解？是=MRW；否=non-MRW（不输出）→ 5 按下方标签体系定型并归纳概念隐喻。\n` +
+  `【USAS 语义域代码】basic_domain=基本义所属域，context_domain=语境义所属域，各填一个大写字母：A 一般抽象 / B 身体 / C 艺术 / E 情感 / F 食物 / G 政府军事 / H 自然物 / I 货币商业 / K 体育游戏 / L 生物 / M 运动旅程 / N 数量 / O 人名 / P 教育 / Q 心理状态 / S 社会行为 / T 时间 / U 建筑材料 / V 水液体声音 / W 天气 / X 心理行为感知 / Y 科技 / Z 地名。\n` +
+  `【标签体系】\n` +
+  `- MRW, indirect：语境义跨域理解，且源域未在本句内明示（默认类别）。\n` +
+  `- MRW, direct：本句内明示跨域并置——源域词与目标域词同句出场（如“爱情是一场战争”的“战争”；“改革的航船”的“航船”+“改革”）。\n` +
+  `- MRW, implicit：语境义靠回指本句内已出现的源域词（“he grabbed it”的 grab 靠 it 回指 job）。本工具逐句处理：若回指对象只在其他句子中，判 WIDLII 并在 note 注明。\n` +
+  `- SIM：明喻标记词（像/如/仿佛/好比/宛如/like/as/as if/akin to）引导的喻体词。\n` +
+  `- WIDLII：按程序无法确定但倾向隐喻，宁可标入（共时基本义难复原的死喻等）。\n` +
+  `- non-MRW：语境义=基本义（同域）——不要输出。\n` +
+  `【边界情形】共时层面基本义仍可激活的死喻计入 MRW（瓶颈/核心/把握/foot of the mountain）；完全石化词（“东西”=thing）为 non-MRW。汉语四字格/成语整体作为一个词汇单位标注，不逐字拆分。离合词/动宾结构按整体语义判定（“投入战斗”：投入=扔掷 V→参与 S）。语法隐喻（名词化、被动化）不在范围内。\n` +
+  `【概念隐喻命名】source_domain/target_domain 用英文大写术语（BUILDING, JOURNEY, WAR, CONTAINER, PLANT, MACHINE, WEATHER, LIQUID, LIGHT, GAME, FOOD, BODY, DISEASE, ROAD, TOOL 等）；conceptual_metaphor 格式 “TARGET-DOMAIN IS SOURCE-DOMAIN”（如 ARGUMENT IS A BUILDING）。中英指向同一映射时必须用同一套术语。SIM 也给源域/目标域；WIDLII 无法归纳时留空 “”。\n` +
+  `【词典锚定】basic_meaning 须对应权威词典表述：中文《现汉7》；英文 LDCE / Oxford / WordNet，写入 dict_source；英文词的 basic_meaning 建议同时给英文释义。\n` +
+  `【逐句边界铁律】每个处理单元是独立句子（或句对）。只依据给定句子内部语境判断；不存在的句子不存在——不要推测其他句子内容、不要跨句建立隐喻链。同句同词只标一次；只标注隐喻相关词（MRW/SIM/WIDLII），确认字面义的候选词一律不输出。`;
 
 const EXAMPLE_CORPUS = `在这个蓝海市场中，新能源引擎正在全速运转。
 In this blue-ocean market, the new-energy engine is running at full speed.
@@ -825,7 +845,7 @@ const INJECTION_GUARD =
 
 const NODE_INSTRUCTIONS = {
   annotate:
-    `对 input.batch 中的中英平行句对（含每句候选词）做 MIPVU 隐喻标注。硬性要求：\n` +
+    `对 input.batch 中的句对（含每侧候选词）做 MIPVU 隐喻标注。硬性要求：\n` +
     `1. 只输出隐喻相关词（MRW, indirect / MRW, direct / MRW, implicit / SIM / WIDLII）；` +
     `判定为 non-MRW 的候选词不要输出。\n` +
     `2. 输出严格为一个 JSON 对象 {"annotations": [...]}，不要任何多余文字或代码围栏。\n` +
@@ -836,13 +856,18 @@ const NODE_INSTRUCTIONS = {
     `4. conceptual_metaphor 格式 "TARGET-DOMAIN IS SOURCE-DOMAIN"；WIDLII 无法归纳时可留空 ""。\n` +
     `5. 中英若指向同一概念映射，source_domain/target_domain 必须用同一套大写英文术语。\n` +
     `6. 同句同词只标一次；中文四字格成语整体标注不拆字。\n` +
-    `7. 基本义必须有词典出处锚定（中文《现汉7》；英文 LDCE/Oxford/WordNet），写入 dict_source。`,
+    `7. 基本义必须有词典出处锚定（中文《现汉7》；英文 LDCE/Oxford/WordNet），写入 dict_source。\n` +
+    `8. 句对可能只有单侧语言（zh 或 en 为 null）：只标注给出的那一侧，不要为缺失侧编造内容；` +
+    `也不必因缺少对照而降低置信度。\n` +
+    `9. 每个句对是独立处理单元：只依据该句内部语境判断，不要参考或推测 batch 中其他句子的内容。`,
   judge:
     `（独立判定，不与其他裁判交流）对 input.batch 中的句对候选词做 MIPVU 隐喻判定。` +
-    `输出格式与字段要求同主标注：只输出隐喻相关词，严格输出 {"annotations": [...]}。`,
+    `输出格式与字段要求同主标注：只输出隐喻相关词，严格输出 {"annotations": [...]}。` +
+    `句对可能只有单侧语言（zh 或 en 为 null）：只标注给出的那一侧。` +
+    `每个句对独立判定：不要参考 batch 中其他句子的内容。`,
   report:
-    `基于 input.summary_json（脚本统计摘要）与 input.annotations_json（逐条标注明细，` +
-    `含 note 中的中英对比观察），撰写中文《隐喻分析报告》（Markdown）。报告结构：\n` +
+    `基于 input.key_facts（程序预计算的数字清单）、input.summary_json（脚本统计摘要）与 ` +
+    `input.annotations_json（逐条标注明细，含 note 中的中英对比观察），撰写中文《隐喻分析报告》（Markdown）。报告结构：\n` +
     `1. 语料概况（句对数、中英词数、标注词数）\n` +
     `2. 隐喻类型分布（MIPVU 标签中英对比：indirect/direct/implicit/SIM/WIDLII）\n` +
     `3. 中文隐喻及其英文译法对照（核心章节，按概念隐喻分组，逐组说明：中文隐喻词 → ` +
@@ -850,7 +875,8 @@ const NODE_INSTRUCTIONS = {
     `4. 概念隐喻与源域共鸣值（TOP 概念隐喻、双口径共鸣值、mLFR 解读）\n` +
     `5. 隐喻密度与跨域距离（中英密度对比、强跨域占比）\n` +
     `6. 主要发现与建议（3~5 条，含待人工裁决提示）\n` +
-    `铁律：所有数字只能引用 summary_json 中已有的数值，绝不自行计算或编造。\n` +
+    `铁律：报告中出现的每一个数字都必须原样引用 key_facts 或 summary_json 中已有的数值——` +
+    `绝不自行计算、换算、汇总或编造；找不到对应数值就不要写数字。\n` +
     `输出：直接输出 Markdown 报告全文（不要 JSON 包裹、不要代码围栏）。`,
 };
 
@@ -860,10 +886,12 @@ const OUTPUT_SCHEMAS = {
   report:   { type: 'string', description: '完整的中文 Markdown 报告全文（不包裹 JSON、不加代码围栏）' },
 };
 
-function buildMessages(nodeId, role, payload, protocol = '') {
+function buildMessages(nodeId, role, payload) {
   const profile = ROLE_PROFILES[role];
   const schema = JSON.stringify(OUTPUT_SCHEMAS[nodeId], null, 1);
-  const ruleBlock = protocol ? `\n\n===== 判定规则（必须遵守） =====\n${protocol}\n===== 规则结束 =====` : '';
+  // judgment nodes get the distilled MIPVU rules; the report writer does not
+  // need them (its numbers come pre-computed from code)
+  const ruleBlock = (nodeId === 'annotate' || nodeId === 'judge') ? `\n\n===== 判定规则（必须遵守） =====\n${MIPVU_RULES}\n===== 规则结束 =====` : '';
   const system =
     `【角色】${profile.role}\n` +
     `【职责】${profile.goal}\n` +
@@ -907,6 +935,29 @@ function detectInterleaved(lines) {
   const n = pattern.length;
   if (Math.max(startsZh, startsEn) / n >= 0.9) return { ok: true, order: startsZh >= startsEn ? 'zh-en' : 'en-zh' };
   return { ok: false, order: null };
+}
+
+/* Top-level corpus entry: split raw text into processing units.
+ * - Monolingual text (pure zh or pure en): one unit per line, missing side = ''.
+ * - Bilingual text: the lenient pairing strategies below.
+ * Returns { units: [{zh, en}], mode: 'bilingual'|'zh-only'|'en-only' }. */
+function parseCorpusText(text, orderHint) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) {
+    const err = new Error('语料为空 / corpus is empty');
+    err.parseError = true;
+    throw err;
+  }
+  const zhN = lines.filter(isMostlyZh).length, enN = lines.length - zhN;
+  if (zhN === 0 || enN === 0) {
+    const lang = zhN ? 'zh' : 'en';
+    return {
+      mode: lang + '-only',
+      units: lines.map(s => (lang === 'zh' ? { zh: s, en: '' } : { zh: '', en: s })),
+    };
+  }
+  const pairs = parseInterleavedText(text, orderHint);
+  return { mode: 'bilingual', units: pairs.map(p => ({ zh: p.zh, en: p.en })) };
 }
 
 function parseInterleavedText(text, orderHint) {
@@ -1076,20 +1127,31 @@ function keynessLL(observed, totalObs) {
 
 /* Local (browser-only) session builder — parity with parse_split + enrich minus jieba */
 function buildLocalSession(text, orderHint, sourceDesc) {
-  const pairsRaw = parseInterleavedText(text, orderHint);
+  const { units, mode } = parseCorpusText(text, orderHint);
+  return buildSessionFromUnits(units, mode, sourceDesc);
+}
+
+/* Build a session from already-split units. A unit may be monolingual — the
+ * missing side gets an empty structure (text '', tokens [], cands []). */
+function buildSessionFromUnits(units, mode, sourceDesc) {
   const pairs = [];
   let zhTokTotal = 0, enTokTotal = 0;
-  pairsRaw.forEach((p, i) => {
-    const enToks = analyzeTokens(tokenizeEn(p.en), 'en').tokens;
-    const zhSegs = segmentZhHeuristic(p.zh);
-    const zhAn = analyzeTokens(zhSegs, 'zh');
-    zhTokTotal += zhSegs.length;
-    enTokTotal += enToks.length;
-    pairs.push({
-      pair_id: i + 1,
-      zh: { text: p.zh, tokens: [], cands: zhAn.tokens.filter(t => t.is_candidate).map(t => t.word), domain_counts: zhAn.domainCounter },
-      en: { text: p.en, tokens: enToks, cands: enToks.filter(t => t.is_candidate).map(t => t.word), domain_counts: analyzeTokens(tokenizeEn(p.en), 'en').domainCounter },
-    });
+  units.forEach((p, i) => {
+    const zhText = p.zh || '', enText = p.en || '';
+    let zhSide = { text: '', tokens: [], cands: [], domain_counts: {} };
+    let enSide = { text: '', tokens: [], cands: [], domain_counts: {} };
+    if (zhText) {
+      const zhSegs = segmentZhHeuristic(zhText);
+      const zhAn = analyzeTokens(zhSegs, 'zh');
+      zhTokTotal += zhSegs.length;
+      zhSide = { text: zhText, tokens: zhAn.tokens, cands: zhAn.tokens.filter(t => t.is_candidate).map(t => t.word), domain_counts: zhAn.domainCounter };
+    }
+    if (enText) {
+      const enAn = analyzeTokens(tokenizeEn(enText), 'en');
+      enTokTotal += enAn.tokens.length;
+      enSide = { text: enText, tokens: enAn.tokens, cands: enAn.tokens.filter(t => t.is_candidate).map(t => t.word), domain_counts: enAn.domainCounter };
+    }
+    pairs.push({ pair_id: i + 1, zh: zhSide, en: enSide });
   });
   const zhDc = {}, enDc = {};
   pairs.forEach(p => {
@@ -1102,6 +1164,7 @@ function buildLocalSession(text, orderHint, sourceDesc) {
       n_pairs: pairs.length,
       zh_word_tokens: zhTokTotal,
       en_word_tokens: enTokTotal,
+      mode,
       schema_version: '1.0-web',
       note: 'Browser-only mode: zh tokenization is approximated (segment heuristic). Run via web/server.py for exact jieba counts.',
       tokenizer: 'approx',
@@ -1302,7 +1365,7 @@ const PRESETS = {
 
 const S = {
   config: { backend: 'a100', baseUrl: PRESETS.a100.baseUrl, model: PRESETS.a100.model, apiKey: 'EMPTY',
-    rememberKeys: 'yes', connMode: 'auto', runMode: 'judges', limit: 0, batchSize: 8, concurrency: 3,
+    rememberKeys: 'yes', connMode: 'auto', runMode: 'judges', limit: 0, batchSize: 1, concurrency: 3,
     temperature: 0.2, genReport: 'yes', langOrder: 'auto' },
   keys: { a100: 'EMPTY', muse: 'EMPTY', deepseek: '', internlm: '', custom: '' },  // per-backend key store so switching presets never clobbers a saved key
   probe: {},                       // presetId -> {cls: ok|warn|bad, detail, models}
@@ -1373,10 +1436,21 @@ function openNodeModal(stageName) {
   } else {
     $('#node-modal-title').textContent = (STAGE_LABELS[stageName] || stageName) + '  ·  ' + (io.at || '');
     let html = '';
+    if (io.func) html += `<h4>Function / 功能</h4><p class="hint">${esc(io.func)}</p>`;
     if (io.input) html += `<h4>Input / 输入</h4><pre>${esc(io.input)}</pre>`;
     if (io.sub && io.sub.length) {
       html += `<h4>Sub-calls / 子调用 (${io.sub.length})</h4>`;
-      html += io.sub.map(x => `<div class="io-sub"><b>${esc(x.k)}</b><br>in: ${esc(String(x.input || '').slice(0, 220))}<br>out: ${esc(String(x.output || '').slice(0, 260))}</div>`).join('');
+      html += io.sub.map(x => {
+        const meta = [];
+        if (x.attempt != null) meta.push(`attempt ${x.attempt}`);
+        if (x.latencyMs != null) meta.push(`${(x.latencyMs / 1000).toFixed(1)}s`);
+        if (x.pt != null) meta.push(`pt ${x.pt} · ct ${x.ct}`);
+        return `<div class="io-sub"><b>${esc(x.k)}</b>${meta.length ? ` <span class="hint">(${esc(meta.join(' · '))})</span>` : ''}` +
+          (x.func ? `<br><span class="hint">func: ${esc(x.func)}</span>` : '') +
+          `<br>in: ${esc(String(x.input || '').slice(0, 420))}` +
+          (x.outputRaw ? `<br>raw model reply: <pre style="margin:4px 0;white-space:pre-wrap">${esc(String(x.outputRaw).slice(0, 1000))}</pre>` : '') +
+          `<br>out: ${esc(String(x.output || '').slice(0, 260))}</div>`;
+      }).join('');
     }
     if (io.output) html += `<h4>Output / 输出</h4><pre>${esc(io.output)}</pre>`;
     body.innerHTML = html || '<p class="hint">(empty)</p>';
@@ -1821,31 +1895,38 @@ async function annotationWorker(task) {
   renderTasks();
   const batch = S.batches[batchIdx - 1];
   const tokenMap = {};
-  batch.forEach(p => { tokenMap[p.pair_id] = { zh: p.zh.tokens, en: p.en.tokens }; });
-  const items = batch.map(p => ({
-    pair_id: p.pair_id,
-    zh: p.zh.text,
-    en: p.en.text,
-    zh_candidates: p.zh.cands || [],
-    en_candidates: p.en.cands || [],
-  }));
+  batch.forEach(p => { tokenMap[p.pair_id] = { zh: p.zh.tokens || [], en: p.en.tokens || [] }; });
+  // Monolingual-aware items: a missing side is null, and the model is told
+  // (in NODE_INSTRUCTIONS) to annotate only the side that exists.
+  const items = batch.map(p => {
+    const it = { pair_id: p.pair_id };
+    if (p.zh.text) { it.zh = p.zh.text; it.zh_candidates = p.zh.cands || []; } else { it.zh = null; it.zh_candidates = []; }
+    if (p.en.text) { it.en = p.en.text; it.en_candidates = p.en.cands || []; } else { it.en = null; it.en_candidates = []; }
+    return it;
+  });
   const nodeId = role === 'mipvu_annotator' ? 'annotate' : 'judge';
   const judgeName = role === 'mipvu_annotator' ? 'main annotator' : `${role} (independent)`;
   let anns = [], attempt = 0, parsed = false, lastErr = null;
+  let rawText = '', sysChars = 0, userChars = 0, pt = 0, ct = 0;
+  const t0 = performance.now();
   for (attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     if (S.stopFlag) break;
     try {
-      const msgs = buildMessages(nodeId, role, { judge_name: judgeName, batch: items }, PROTO);
+      const msgs = buildMessages(nodeId, role, { judge_name: judgeName, batch: items });
+      sysChars = msgs[0].content.length; userChars = msgs[1].content.length;
       if (attempt > 1) {
         // the previous output was not usable JSON — push a stronger constraint
         msgs.push({ role: 'user', content: 'Your previous reply could not be parsed as JSON. Reply with ONE valid JSON object only (no markdown fences, no commentary, escape all newlines inside string values). Start with { and end with }.' });
       }
       const { text, usage } = await chatCall({ messages: msgs, maxTokens: 16384, temperature: Number(S.config.temperature) || 0.2, node: role });
+      rawText = String(text || '');
+      pt += (usage && usage.prompt_tokens) || 0;
+      ct += (usage && usage.completion_tokens) || 0;
       addUsage(usage, ts);
-      const obj = extractJsonObject(text);
+      const obj = extractJsonObject(rawText);
       if (!obj) {
-        lastErr = new Error('output not parseable as JSON — model replied: ' + String(text || '').replace(/\s+/g, ' ').slice(0, 120));
-        log(`[retry] ${role} batch ${batchIdx}: attempt ${attempt} 输出无法解析为 JSON / not parseable — model said: ` + String(text || '').replace(/\s+/g, ' ').slice(0, 120), 'err');
+        lastErr = new Error('output not parseable as JSON — model replied: ' + rawText.replace(/\s+/g, ' ').slice(0, 120));
+        log(`[retry] ${role} batch ${batchIdx}: attempt ${attempt} 输出无法解析为 JSON / not parseable — model said: ` + rawText.replace(/\s+/g, ' ').slice(0, 120), 'err');
         continue;
       }
       anns = validateBatch(obj, tokenMap);
@@ -1857,6 +1938,7 @@ async function annotationWorker(task) {
       if (e.api && [401, 403].includes(parseInt((e.message.match(/HTTP (\d+)/) || [])[1], 10))) break; // auth errors are not retryable
     }
   }
+  const latencyMs = Math.round(performance.now() - t0);
   const rec = { batch_idx: batchIdx, role, attempt, n: anns.length, annotations: anns };
   if (!parsed && !lastErr) lastErr = new Error('no output');
   if (!parsed && lastErr) rec.error = String(lastErr.message || lastErr).slice(0, 500);
@@ -1866,14 +1948,22 @@ async function annotationWorker(task) {
   log(`[annotate] ${role} · batch ${batchIdx} → ${anns.length} annotation(s) (attempt ${attempt})`, parsed ? 'ok' : 'err');
   if (!parsed) log(`[hint] 任务 ${role} batch ${batchIdx} 未能产生有效 JSON（已重试 ${MAX_ATTEMPTS} 次）。常见原因：模型输出被截断或格式漂移。可尝试：调小 Batch size、降低 Temperature，或换用其他后端。/ Failed after ${MAX_ATTEMPTS} attempts — try a smaller batch size or another backend.`, 'err');
   {
-    const io = S.nodeIO.annotate || { input: '', output: '', sub: [] };
+    // full per-call I/O record (visible via the stage popover)
+    const io = S.nodeIO.annotate || { input: '', output: '', sub: [], func: '' };
     if (!io.sub) io.sub = [];
+    const userPayload = JSON.stringify({ judge_name: judgeName, batch: items });
     io.sub.push({
       k: `${role} · batch ${batchIdx}`,
-      input: `${items.length} pairs: ` + items.map(p => p.pair_id).join(', '),
-      output: parsed ? `${anns.length} annotations (attempt ${attempt}): ` + anns.slice(0, 6).map(a => `${a.pair_id}/${a.word}[${a.category}]`).join(', ') + (anns.length > 6 ? ' …' : '') : `FAILED: ${rec.error || 'not parseable'}`,
+      func: `LLM 调用：${items.length} 个独立句对的候选词 MIPVU 判定（每个句对只带自己的语境，互不可见）`,
+      input: `system ${sysChars} chars (角色 + 精简 MIPVU 规则 + schema) · user ${userChars + (attempt > 1 ? 200 : 0)} chars · user payload: ` + userPayload.slice(0, 420) + (userPayload.length > 420 ? ` …(${userPayload.length} chars)` : ''),
+      outputRaw: rawText ? rawText.slice(0, 1000) + (rawText.length > 1000 ? ` …(共 ${rawText.length} chars)` : '') : '(empty reply)',
+      output: parsed
+        ? `${anns.length} annotations (attempt ${attempt}): ` + anns.slice(0, 6).map(a => `${a.pair_id}/${a.word}[${a.category}]`).join(', ') + (anns.length > 6 ? ' …' : '')
+        : `FAILED: ${rec.error || 'not parseable'}`,
+      attempt, pt, ct, latencyMs,
     });
-    io.input = `batch size ${items.length} · ${io.sub.length} call(s) so far · schema: MIPVU word-level JSON`;
+    io.func = io.func || 'LLM 调用：把候选词清单逐批交给模型做 MIPVU 五步判定（批次间互不可见）';
+    io.input = `unit per call: ${items.length} · ${io.sub.length} call(s) so far · schema: MIPVU word-level JSON`;
     io.output = `total annotations so far: ${S.rawRecords.reduce((a, r) => a + (r.n || 0), 0)}`;
     io.at = new Date().toTimeString().slice(0, 8);
     S.nodeIO.annotate = io;
@@ -2204,19 +2294,41 @@ function waitForReview() {
 /* =========================================================================
  * Report node — port of nodes/report_nodes.py
  * ========================================================================= */
+/* Pre-computed number sheet: the report writer must quote these values
+ * verbatim instead of doing any arithmetic itself (numbers belong to code). */
+function buildKeyFacts() {
+  const s = S.summary || {}, m = S.adjudMeta || {};
+  const countBy = list => { const c = {}; for (const a of list) c[a.mipvu_label] = (c[a.mipvu_label] || 0) + 1; return c; };
+  const labels = countBy(S.merged || []);
+  const labelStr = Object.entries(labels).map(([k, v]) => `${k}=${v}`).join(', ') || '(none)';
+  return [
+    `处理单元数（句对）：${(S.session && S.session.pairs.length) || 0}`,
+    `中文词元总数：${(S.session && S.session.meta.zh_word_tokens) || 0}；英文词元总数：${(S.session && S.session.meta.en_word_tokens) || 0}`,
+    `语料模式：${S.corpusMode || 'bilingual'}`,
+    `合并后标注词条数：${(S.merged || []).length}`,
+    `MIPVU 标签分布（全部词条）：${labelStr}`,
+    `中文隐喻密度：${s.zh_metaphor_density_per_1000 ?? 'n/a'} /千词；英文隐喻密度：${s.en_metaphor_density_per_1000 ?? 'n/a'} /千词`,
+    `三裁判一致率：${m.percent_agreement_3judge ?? 'n/a'}；Fleiss κ=${m.fleiss_kappa ?? 'n/a'}；Gwet AC1=${m.gwet_ac1 ?? 'n/a'}`,
+    `需人工复核词条数：${(S.pending || []).length}`,
+    `强跨域占比：${s.strong_cross_domain_ratio ?? 'n/a'}；平均跨域距离：${s.avg_cross_domain_distance ?? 'n/a'}`,
+  ].join('\n');
+}
+
 async function generateReport() {
   stage('report', 'active');
   setStatus('writing report…', 'status-running');
+  const keyFacts = buildKeyFacts();
   const summaryJson = JSON.stringify(S.summary, null, 1);
   let annotationsJson = JSON.stringify(S.merged);
   if (annotationsJson.length > 60000) annotationsJson = annotationsJson.slice(0, 60000);
-  const msgs = buildMessages('report', 'report_writer', { summary_json: summaryJson, annotations_json: annotationsJson }, '');
+  const msgs = buildMessages('report', 'report_writer', { key_facts: keyFacts, summary_json: summaryJson, annotations_json: annotationsJson });
   const { text } = await chatCall({ messages: msgs, maxTokens: 6000, temperature: Number(S.config.temperature) || 0.2, node: 'report' });
   S.reportMd = text.replace(/^```(?:markdown|md)?\s*\n?/, '').replace(/\n?```\s*$/, '');
   renderReport();
   stage('report', 'done');
   setNodeIO('report', {
-    input: `summary JSON (${summaryJson.length} chars) + annotations JSON (${annotationsJson.length} chars)`,
+    func: 'LLM 调用：基于程序预计算的 key_facts 数字清单与标注明细撰写报告（数字由代码提供，模型只做行文）',
+    input: `key_facts (${keyFacts.length} chars) + summary JSON (${summaryJson.length} chars) + annotations JSON (${annotationsJson.length} chars)`,
     output: `report.md (${S.reportMd.length} chars) — first lines:\n` + S.reportMd.split('\n').slice(0, 6).join('\n'),
   });
   log('[report] report generated', 'ok');
@@ -2273,9 +2385,13 @@ function renderPairs() {
   let html = '';
   for (const p of pairs) {
     const anns = S.merged.filter(a => a.pair_id === p.pair_id && a.mipvu_label !== 'non-MRW');
-    html += `<div class="pair-card"><div class="pair-head"><span>Pair ${p.pair_id}</span><span>${anns.length} annotation(s)</span></div>
-      <div class="lang-line"><span class="lang-tag zh">ZH</span>${highlightText(p.zh.text, anns.filter(a => a.lang === 'zh'))}</div>
-      <div class="lang-line"><span class="lang-tag en">EN</span>${highlightText(p.en.text, anns.filter(a => a.lang === 'en'))}</div></div>`;
+    const zhLine = p.zh.text
+      ? `<div class="lang-line"><span class="lang-tag zh">ZH</span>${highlightText(p.zh.text, anns.filter(a => a.lang === 'zh'))}</div>`
+      : '';
+    const enLine = p.en.text
+      ? `<div class="lang-line"><span class="lang-tag en">EN</span>${highlightText(p.en.text, anns.filter(a => a.lang === 'en'))}</div>`
+      : '';
+    html += `<div class="pair-card"><div class="pair-head"><span>Pair ${p.pair_id}${(!p.zh.text || !p.en.text) ? ' <span class="hint">(' + (!p.zh.text ? 'en-only' : 'zh-only') + ')</span>' : ''}</span><span>${anns.length} annotation(s)</span></div>${zhLine}${enLine}</div>`;
   }
   wrap.innerHTML = html || '<p class="hint">No annotations.</p>';
 }
@@ -2906,11 +3022,17 @@ async function parseCorpus(showErrors = true) {
   perr.classList.add('hidden');
   if (!text.trim()) return false;
   try {
+    // Stage 1 (pure code, no LLM): split the corpus into processing units.
+    // Boundaries are decided locally — per line for monolingual text, lenient
+    // pairing for bilingual text — so the tokenizer backend never influences
+    // unit boundaries and monolingual input works with jieba as well.
+    const parsed = parseCorpusText(text, S.config.langOrder);
+    S.corpusMode = parsed.mode;
     let serverError = '';
     if (S.server.ok && S.server.parse) {
       const call = async () => {
         const r = await fetchTimeout((S.server.base || '') + '/api/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, lang_order: S.config.langOrder === 'auto' ? null : S.config.langOrder }) }, 120000);
+          body: JSON.stringify({ pairs: parsed.units }) }, 120000);
         return r.json();
       };
       let j = null;
@@ -2924,6 +3046,7 @@ async function parseCorpus(showErrors = true) {
       }
       if (j && j.available) {
         S.session = j.session;
+        S.session.meta.mode = S.session.meta.mode || parsed.mode;
         S.session.pairs.forEach(p => {
           p.zh.cands = p.zh.cands || (p.zh.tokens || []).filter(t => t.is_candidate).map(t => t.word);
           p.en.cands = p.en.cands || (p.en.tokens || []).filter(t => t.is_candidate).map(t => t.word);
@@ -2934,19 +3057,21 @@ async function parseCorpus(showErrors = true) {
       }
     }
     if (!S.session) {
-      S.session = buildLocalSession(text, S.config.langOrder, 'web console paste (browser-only tokenization)');
+      S.session = buildSessionFromUnits(parsed.units, parsed.mode, 'web console paste (browser-only tokenization)');
       S.parseSource = 'browser-only approximation' + (serverError ? ' (local server tokenizer unavailable: ' + serverError + ')' : '');
     }
     const limit = Number(S.config.limit) || 0;
     const evaluated = limit > 0 ? S.session.pairs.slice(0, limit) : S.session.pairs;
-    const bs = Math.max(1, Number(S.config.batchSize) || 8);
+    const bs = Math.max(1, Number(S.config.batchSize) || 1);
     S.batches = [];
     for (let i = 0; i < evaluated.length; i += bs) S.batches.push(evaluated.slice(i, i + bs));
     const candN = evaluated.reduce((a, p) => a + p.zh.cands.length + p.en.cands.length, 0);
-    preview.innerHTML = `parsed <b>${S.session.pairs.length}</b> pairs (evaluating ${evaluated.length}) · ` +
+    const modeLabel = { bilingual: '双语', 'zh-only': '纯中文', 'en-only': '纯英文' }[S.corpusMode] || S.corpusMode;
+    preview.innerHTML = `识别为<b>${modeLabel}</b> · parsed <b>${S.session.pairs.length}</b> units (evaluating ${evaluated.length}) · ` +
       `zh tokens <b>${S.session.meta.zh_word_tokens}</b> · en tokens <b>${S.session.meta.en_word_tokens}</b> · ` +
-      `candidates ${candN} · ${S.batches.length} batch(es) · tokenizer: ${esc(S.parseSource)}`;
+      `candidates ${candN} · ${S.batches.length} call unit(s) × ${bs} · tokenizer: ${esc(S.parseSource)}`;
     setNodeIO('parse', {
+      func: '纯程序（无模型参与）：按行切分语料单元（单语逐行 / 双语宽松配对）→ 分词 → 候选词预筛',
       input: `corpus text (${text.length} chars) — head: ` + text.slice(0, 200).replace(/\s+/g, ' '),
       output: preview.textContent,
     });
@@ -2983,8 +3108,8 @@ async function startRun() {
   const ok = await parseCorpus(true);
   if (!ok || !S.session || !S.session.pairs.length) {
     showErr(LANG === 'zh'
-      ? '请先准备语料：在左侧输入框粘贴“一句中文 + 一句英文”交替的双语文本，或点击 “Load example” 载入示例。'
-      : 'Parse a corpus first — paste bilingual text or click "Load example".');
+      ? '请先准备语料：支持双语交错（一句中文+一句英文）、纯中文或纯英文文本（按换行分句），或点击 “Load example” 载入示例。'
+      : 'Parse a corpus first — bilingual interleaved, pure-Chinese or pure-English text (one sentence per line), or click "Load example".');
     return;
   }
   const b = effBackend();
@@ -3012,17 +3137,19 @@ async function startRun() {
     const zhC = S.session.pairs.reduce((a, p) => a + (p.zh.cands || []).length, 0);
     const enC = S.session.pairs.reduce((a, p) => a + (p.en.cands || []).length, 0);
     setNodeIO('parse', {
-      input: `corpus: ${S.session.pairs.length} pair(s) · source: ${S.parseSource}`,
+      func: '纯程序（无模型参与）：按行切分语料单元（单语逐行 / 双语宽松配对）→ 分词 → 候选词预筛',
+      input: `corpus: ${S.session.pairs.length} unit(s) · mode: ${S.session.meta.mode || S.corpusMode || 'bilingual'} · source: ${S.parseSource}`,
       output: `tokenization — zh tokens ${zhT} · en tokens ${enT} · candidates zh ${zhC} / en ${enC}`,
     });
     setNodeIO('enrich', {
-      input: `${S.session.pairs.length} parsed pair(s)`,
-      output: `batches: ${S.batches.length} (batch size ${S.config.batchSize}) · domain lexicon + LL keyness prepared`,
+      func: '纯程序（无模型参与）：确定处理单元边界并构建批次（默认 1 单元/批 = 每句独立调用，隔离上下文噪声；并发由 Concurrency 控制）',
+      input: `${S.session.pairs.length} parsed unit(s) · mode ${S.session.meta.mode || S.corpusMode || 'bilingual'}`,
+      output: `${S.batches.length} independent call unit(s) (batch size ${S.config.batchSize}) · domain lexicon + LL keyness prepared (code-only)`,
     });
     void np;
   }
   setStatus('annotating…', 'status-running');
-  log(`[run] backend=${S.config.backend} model=${b.model} mode=${S.config.runMode === 'judges' ? 'three-judge' : 'single'} · pairs=${Math.min(S.session.pairs.length, Number(S.config.limit) || S.session.pairs.length)} · batches=${S.batches.length} · concurrency=${S.config.concurrency} · connection=${S.useProxy ? 'local proxy' : 'browser direct'}`);
+  log(`[run] backend=${S.config.backend} model=${b.model} mode=${S.config.runMode === 'judges' ? 'three-judge' : 'single'} · units=${Math.min(S.session.pairs.length, Number(S.config.limit) || S.session.pairs.length)} (corpus ${S.session.meta.mode || S.corpusMode || 'bilingual'}) · call-units=${S.batches.length} (batch ${S.config.batchSize}) · concurrency=${S.config.concurrency} · connection=${S.useProxy ? 'local proxy' : 'browser direct'}`);
   try {
     const targets = targetsFor(S.config.runMode);
     const tasks = [];
@@ -3038,7 +3165,8 @@ async function startRun() {
     {
       const m = S.adjudMeta || {};
       setNodeIO('adjudicate', {
-        input: `${S.rawRecords.length} raw record(s) from ${targets.length} role(s) × ${S.batches.length} batch(es)`,
+        func: '纯程序（无模型参与）：三裁判多数投票合并（3/3 采纳 / 2/3 降置信 / 三票互异降 WIDLII）+ Fleiss κ / Gwet AC1 / Cohen κ 信度计算',
+        input: `${S.rawRecords.length} raw record(s) from ${targets.length} role(s) × ${S.batches.length} call unit(s)`,
         output: `${S.merged.length} merged annotation(s) · agreement ${m.percent_agreement_3judge ?? '-'}% · Fleiss κ ${m.fleiss_kappa ?? '-'} · Gwet AC1 ${m.gwet_ac1 ?? '-'} · needs review: ${S.pending.length}`,
       });
     }
@@ -3048,6 +3176,7 @@ async function startRun() {
     {
       const s = S.summary || {};
       setNodeIO('statistics', {
+        func: '纯程序（无模型参与）：隐喻密度 / 共鸣值（Steen & CB 双口径）/ mLFR / 跨域距离统计',
         input: `${S.merged.length} merged annotation(s)`,
         output: `metaphor density — zh ${s.zh_metaphor_density_per_1000 ?? '-'} / en ${s.en_metaphor_density_per_1000 ?? '-'} per 1000 tokens · low-confidence words: ${(S.pending || []).length}`,
       });
@@ -3060,6 +3189,7 @@ async function startRun() {
       setStatus(`${S.pending.length} item(s) pending review`, 'status-running');
       switchTab('review');
       setNodeIO('review', {
+        func: '人工节点：低置信度与裁判分歧词条进入复核队列，由人工裁决标签（模型不参与）',
         input: `${S.pending.length} low-confidence annotation(s) (no 3/3 majority)`,
         output: 'waiting for human decisions (Apply / Skip)…',
       });
@@ -3220,7 +3350,8 @@ const I18N_ZH = {
   'ann-judges': '三裁判独立标注 + 信度指标（论文级）',
   'ann-single': '单标注员（快速）',
   'max-pairs': '最多标注对数（0 = 全部）',
-  'pairs-batch': '每批句对数',
+  'pairs-batch': '每批单元数',
+  'pairs-batch-hint': '1 = 每句独立调用（隔离上下文噪声，推荐）。并发数由下方 Concurrency 控制，句子仍会并行跑。',
   'concurrency': '并发任务数',
   'lang-order': '语言顺序（交错的 TXT）',
   'lang-auto': '自动检测',
@@ -3234,7 +3365,7 @@ const I18N_ZH = {
   'remember-no': '否——刷新后清除',
   'corpus': '语料',
   'corpus-label': '双语原文（中英行交替）',
-  'corpus-ph': '粘贴语料：一行中文句子，紧跟其英文译文，两行为一组。空行会被忽略。',
+  'corpus-ph': '粘贴语料：双语交错（一行中文 + 一行英文）、纯中文或纯英文（每行一句）均可。空行忽略；每行成为独立处理单元。',
   'choose-file': '选择 .txt 文件',
   'start': '开始标注',
   'stop': '停止',
@@ -3338,7 +3469,7 @@ async function init() {
   $('#conn-mode').addEventListener('change', e => { S.config.connMode = e.target.value; updateConnMode(); saveConfig(); });
   $('#run-mode').addEventListener('change', e => { S.config.runMode = e.target.value; saveConfig(); });
   $('#limit').addEventListener('change', e => { S.config.limit = Number(e.target.value) || 0; saveConfig(); if (!S.running) parseCorpus(false); });
-  $('#batch-size').addEventListener('change', e => { S.config.batchSize = Number(e.target.value) || 8; saveConfig(); if (!S.running) parseCorpus(false); });
+  $('#batch-size').addEventListener('change', e => { S.config.batchSize = Math.max(1, Number(e.target.value) || 1); saveConfig(); if (!S.running) parseCorpus(false); });
   $('#concurrency').addEventListener('change', e => { S.config.concurrency = Number(e.target.value) || 3; saveConfig(); });
   $('#temperature').addEventListener('change', e => { S.config.temperature = Number(e.target.value); saveConfig(); });
   $('#lang-order').addEventListener('change', e => { S.config.langOrder = e.target.value; saveConfig(); if (!S.running) parseCorpus(false); });
